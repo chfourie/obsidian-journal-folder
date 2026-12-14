@@ -1,0 +1,3 @@
+[submodule "docs/demo-vault/.obsidian/plugins/hot-reload"]
+	path = docs/demo-vault/.obsidian/plugins/hot-reload
+	url = https://github.com/pjeby/hot-reload.git

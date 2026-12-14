@@ -477,6 +477,10 @@ blockers), `--yes`, `--skip-screenshots` (E2E is never skippable).
   it must never install or run dependency code, so a compromised package can't reach the write
   token or OIDC. `npm ci` (not `npm install --force`) builds exactly the lockfile; esbuild works
   without its postinstall (the platform binary is an optional dependency).
+- **`.gitmodules` must list every gitlink.** `persist-credentials: false` makes checkout run
+  `git submodule foreach` to strip auth, which dies (`No url found for submodule path`) on a gitlink
+  with no `.gitmodules` entry — this killed the first 3.6.1 build. The demo vault's `hot-reload`
+  plugin is such a gitlink (pjeby/hot-reload). Check with `git ls-files -s | grep ^160000`.
 - **Actions are pinned to full commit SHAs** with the tag in a trailing comment. To bump, resolve
   the new tag's commit via `git ls-remote` (see Dependency upgrades) and update both.
 - **Attestations:** the `release` job runs `actions/attest-build-provenance` over the three assets
