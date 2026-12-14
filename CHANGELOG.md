@@ -7,6 +7,18 @@ Each release heading must be `## [x.y.z]` (the release workflow extracts the
 section between that heading and the next `## [` to populate the GitHub
 release body).
 
+## [3.6.1]
+
+No changes to plugin behaviour — this release hardens how the plugin is built.
+
+### Security
+- **Hardened release pipeline.** Release builds now install exactly the locked
+  dependency versions with install scripts disabled, in a job that has no
+  write access; a separate job only attests and publishes the built files.
+  GitHub Actions are pinned to exact commits.
+- **Patched development-tool advisories** (cross-spawn, undici, vite,
+  fast-uri). None of these ship in the plugin itself.
+
 ## [3.6.0]
 
 ### Added
