@@ -5,33 +5,62 @@ on:
         tags:
             - "*"
 
+# Actions are pinned to full commit SHAs (tag in the trailing comment) so a
+# moved or compromised tag can't change what runs with release permissions.
 jobs:
+    # Unprivileged: installs third-party packages, so it gets a read-only token
+    # and no OIDC. `npm ci` builds exactly what package-lock.json pins;
+    # `--ignore-scripts` keeps dependency install scripts from running at all.
     build:
         runs-on: ubuntu-latest
+        permissions:
+            contents: read
 
-        # contents: write — gh release create; id-token + attestations —
-        # actions/attest-build-provenance (the community-review scanner checks
-        # release assets for artifact attestations).
+        steps:
+            -   uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+                with:
+                    persist-credentials: false
+
+            -   name: Use Node.js
+                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                with:
+                    node-version: "24.x"
+
+            -   name: Build plugin
+                run: |
+                    npm ci --ignore-scripts
+                    npm run build
+
+            -   uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+                with:
+                    name: plugin
+                    path: |
+                        main.js
+                        manifest.json
+                        styles.css
+                        CHANGELOG.md
+                    if-no-files-found: error
+
+    # Privileged: never installs or runs dependency code — only attests and
+    # publishes the files the build job produced.
+    # contents: write — gh release create; id-token + attestations —
+    # actions/attest-build-provenance (the community-review scanner checks
+    # release assets for artifact attestations).
+    release:
+        needs: build
+        runs-on: ubuntu-latest
         permissions:
             contents: write
             id-token: write
             attestations: write
 
         steps:
-            -   uses: actions/checkout@v6
-
-            -   name: Use Node.js
-                uses: actions/setup-node@v6
+            -   uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
                 with:
-                    node-version: "20.x"
-
-            -   name: Build plugin
-                run: |
-                    npm install --force
-                    npm run build
+                    name: plugin
 
             -   name: Attest build provenance
-                uses: actions/attest-build-provenance@v4
+                uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
                 with:
                     subject-path: |
                         main.js
@@ -39,26 +68,27 @@ jobs:
                         styles.css
 
             -   name: Extract release notes
+                env:
+                    TAG: ${{ github.ref_name }}
                 run: |
-                    tag="${GITHUB_REF#refs/tags/}"
-                    awk -v tag="$tag" '
-                      $0 ~ "^## \\["tag"\\]" {flag=1; next}
+                    awk -v tag="$TAG" '
+                      index($0, "## [" tag "]") == 1 {flag=1; next}
                       /^## \[/ && flag {exit}
                       flag {print}
                     ' CHANGELOG.md > RELEASE_NOTES.md
                     if [ ! -s RELEASE_NOTES.md ]; then
-                      echo "No CHANGELOG.md section found for $tag" >&2
-                      echo "Release $tag" > RELEASE_NOTES.md
+                      echo "No CHANGELOG.md section found for $TAG" >&2
+                      echo "Release $TAG" > RELEASE_NOTES.md
                     fi
 
             -   name: Create release
                 env:
                     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                    GH_REPO: ${{ github.repository }}
+                    TAG: ${{ github.ref_name }}
                 run: |
-                    tag="${GITHUB_REF#refs/tags/}"
-
-                    gh release create "$tag" \
-                      --title="$tag" \
+                    gh release create "$TAG" \
+                      --title="$TAG" \
                       --draft \
                       --notes-file RELEASE_NOTES.md \
                       main.js manifest.json styles.css

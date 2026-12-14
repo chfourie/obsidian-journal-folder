@@ -406,7 +406,8 @@ the demo vault open and visible. See `scripts/screenshots/README.md`.
 
 ## Dependency upgrades
 
-`npm audit` is clean and must stay so; `npx npm-check-updates` lists drift. Three pins are held
+`npm audit` must stay clean apart from the known residual below; `npx npm-check-updates` lists
+drift. Advisories land continuously, so re-run it before every release, not just after upgrades. Three pins are held
 back on purpose — bumping them fails `npm install` on a peer conflict, not at build time:
 
 - **`@codemirror/state` / `@codemirror/view` are exact, no caret** — `obsidian` peer-depends on
@@ -426,8 +427,21 @@ surfaces the real one (`rm -rf node_modules package-lock.json && npm install`).
 
 Some overrides have no parent-side fix at all: `obsidian` pins `moment` exactly (2.29.4) and
 `svelte` ranges `devalue@^5` — `moment@2` / `devalue@5` overrides carry the patch until upstream
-moves. In a sandboxed agent session npm can't write `~/.npm/_cacache` (EPERM) — run npm
-sandbox-off.
+moves. Same for `cross-spawn@7` (eslint pins `^7.0.6`), `undici@8` (jsdom) and `vite@8` (vitest).
+
+**Known residual: `minimatch` moderates (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4).** The only fix
+is 11.0.8+, but consumers sit on minimatch 3/8/9/10 (eslint, typescript-estree, eslint-plugin-n,
+json-schema-validator), so an override would cross majors. Dev-only lint tooling globbing our own
+files — accepted until the parents move to 11.
+
+**`obsidian` is pinned exactly, never `latest`** — the API types are a build input; a floating tag
+made release builds non-reproducible. Bump it deliberately, together with the `@codemirror/*`
+peers above.
+
+In a sandboxed agent session npm can't write `~/.npm/_cacache` (EPERM) — run npm sandbox-off, or
+point it at a writable cache (`npm_config_cache=$TMPDIR/npmcache npm …`) with `registry.npmjs.org`
+allowed. `gh api` fails TLS behind the sandbox proxy; `git ls-remote --tags https://github.com/<o>/<r>.git`
+works for resolving action SHAs (an annotated tag's commit is its `^{}` line).
 
 ## Release flow
 
@@ -454,10 +468,19 @@ blockers), `--yes`, `--skip-screenshots` (E2E is never skippable).
   `git checkout --`s them (`DEPLOYED_VAULT_ARTIFACTS`) right before `npm version`, then re-deploys
   and commits the demo-vault pair fresh. If the *"Tree dirty after committing docs"* guard still
   fires, a genuine **non-artifact** source file is dirty — investigate rather than clean.
-- **Attestations:** `release.yml` runs `actions/attest-build-provenance@v2` over the three assets
-  (the scanner reports "Missing GitHub artifact attestations" otherwise). Its explicit
-  `permissions:` block (`contents`/`id-token`/`attestations: write`) must be extended if you add
-  steps needing other scopes — declaring any `permissions:` drops the default grants.
+- **`release.yml` is split into an unprivileged `build` job and a privileged `release` job.**
+  `build` (`contents: read`) runs `npm ci --ignore-scripts` + `npm run build` and uploads the assets;
+  `release` (`contents`/`id-token`/`attestations: write`) only downloads, attests and publishes —
+  it must never install or run dependency code, so a compromised package can't reach the write
+  token or OIDC. `npm ci` (not `npm install --force`) builds exactly the lockfile; esbuild works
+  without its postinstall (the platform binary is an optional dependency).
+- **Actions are pinned to full commit SHAs** with the tag in a trailing comment. To bump, resolve
+  the new tag's commit via `git ls-remote` (see Dependency upgrades) and update both.
+- **Attestations:** the `release` job runs `actions/attest-build-provenance` over the three assets
+  (the scanner reports "Missing GitHub artifact attestations" otherwise). Declaring any
+  `permissions:` drops the default grants — extend the job's block if a step needs another scope.
+- **Release notes match the tag literally** (`awk index()`, not a regex), and the tag reaches shell
+  only via `env:` (`TAG: ${{ github.ref_name }}`), never `${{ }}` inside `run:`.
 - **Don't re-introduce a committed test-report gallery.** `docs/test-reports/` regenerated ~74 PNGs
   (~11 MB) per release into git history forever and was removed entirely, along with `--report`
   mode and its modules. Specs keep their `ctx.step` / `ctx.shot` calls as documenting **no-ops**.
