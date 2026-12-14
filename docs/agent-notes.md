@@ -468,6 +468,9 @@ blockers), `--yes`, `--skip-screenshots` (E2E is never skippable).
   `git checkout --`s them (`DEPLOYED_VAULT_ARTIFACTS`) right before `npm version`, then re-deploys
   and commits the demo-vault pair fresh. If the *"Tree dirty after committing docs"* guard still
   fires, a genuine **non-artifact** source file is dirty — investigate rather than clean.
+  (3.6.1: Obsidian added the default `"showRibbon": true` to the demo vault's tracked
+  `appearance.json`; committed so it stops recurring. Default-valued keys Obsidian writes back are
+  safe to commit; then resume with `--skip-screenshots` if the screenshots commit already landed.)
 - **`release.yml` is split into an unprivileged `build` job and a privileged `release` job.**
   `build` (`contents: read`) runs `npm ci --ignore-scripts` + `npm run build` and uploads the assets;
   `release` (`contents`/`id-token`/`attestations: write`) only downloads, attests and publishes —

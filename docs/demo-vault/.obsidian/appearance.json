@@ -1,5 +1,6 @@
 {
   "accentColor": "#f07400",
   "theme": "moonstone",
-  "cssTheme": ""
+  "cssTheme": "",
+  "showRibbon": true
 }
