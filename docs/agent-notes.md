@@ -427,17 +427,17 @@ entry). A stale `package-lock.json` can report a phantom peer conflict; regenera
 surfaces the real one (`rm -rf node_modules package-lock.json && npm install`).
 
 **But a regenerated lock floats everything, including what ships.** `svelte` is bundled into
-`main.js`; a full regen during the 3.7.0 lint-tooling bump moved it 5.57 → 5.62 and grew the
-bundle by 65 KB with new build warnings. For a tooling-only change keep the lock and swap just the
+`main.js`; a full regen during the post-3.7.0 lint-tooling bump silently moved it 5.57 → 5.62
+(a different bundle, 65 KB larger). For a tooling-only change keep the lock and swap just the
 packages involved — `npm uninstall <pkgs>` then `npm install -D <pkgs>@<new>` gets past the
 phantom conflict without touching the rest — and prove it with `cmp main.js <previous build>`:
 byte-identical output means nothing shipped changed. An override added afterwards does not
 re-resolve an already-locked nested copy (`npm ls` reports it `invalid`); delete that
 `node_modules/<parent>/node_modules/<pkg>` entry from the lock and re-run `npm install`.
 
-Some overrides have no parent-side fix at all: `obsidian` pins `moment` exactly (2.29.4) and
-`svelte` ranges `devalue@^5` — `moment@2` / `devalue@5` overrides carry the patch until upstream
-moves. Same for `cross-spawn@7` (eslint pins `^7.0.6`), `undici@8` (jsdom) and `vite@8` (vitest).
+Some overrides have no parent-side fix at all: `obsidian` pins `moment` exactly (2.29.4), so the
+`moment@2` override carries the patch until upstream moves. (`devalue@5` was the same story until
+svelte 5.62 moved to devalue 6 and retired it.) Same for `cross-spawn@7` (eslint pins `^7.0.6`), `undici@8` (jsdom) and `vite@8` (vitest).
 
 **`minimatch` (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) — resolved after 3.7.0.** The fix is
 11.0.8+ only; 3.x is unaffected. Three consumers sat in the vulnerable 7–11.0.7 range:
@@ -447,6 +447,13 @@ moves. Same for `cross-spawn@7` (eslint pins `^7.0.6`), `undici@8` (jsdom) and `
 cross-major override). If sdl ever moves eslint-plugin-n to a line that ranges minimatch 11, drop
 the override. json-schema-validator could **not** have been overridden: it calls minimatch's
 default export, which 9+ removed.
+
+**Svelte 5.62 (taken after 3.7.0) deprecates four patterns this codebase uses** — build warnings,
+not errors, 36 in total: `class:` directives (19; use a `class` object/array), `use:` actions (10;
+use `{@attach …}`), `{@const}` in runes mode (6; `npx sv migrate const`), and legacy-mode props in
+`src/ui/ErrorMessage.svelte` (the one non-runes component). Behaviour is unchanged — full E2E
+passes — but migrate them before a Svelte major removes them. The unminified bundle grew
+707 KB → 772 KB from the runtime alone.
 
 `eslint-plugin-obsidianmd` 0.6 added `obsidianmd/prefer-instanceof` (cross-window
 `.instanceOf(...)` instead of `instanceof`): 7 warnings in `journal-tasks` as of the bump, not yet
