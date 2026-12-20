@@ -1,3 +1,1 @@
-%% JOURNAL NOTE %%
-```journal-header
-```
+{journal-header}
