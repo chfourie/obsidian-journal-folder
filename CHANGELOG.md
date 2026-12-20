@@ -7,6 +7,18 @@ Each release heading must be `## [x.y.z]` (the release workflow extracts the
 section between that heading and the next `## [` to populate the GitHub
 release body).
 
+## [3.7.1]
+
+No changes to plugin behaviour — a maintenance release.
+
+### Changed
+- **Updated the bundled Svelte runtime** (5.57 → 5.62), along with the build
+  and test tooling.
+
+### Security
+- **Patched development-tool advisories** (minimatch, semver) in the lint
+  tooling. None of these ship in the plugin itself.
+
 ## [3.7.0]
 
 ### Added
