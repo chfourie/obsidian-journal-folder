@@ -406,16 +406,17 @@ the demo vault open and visible. See `scripts/screenshots/README.md`.
 
 ## Dependency upgrades
 
-`npm audit` must stay clean apart from the known residual below; `npx npm-check-updates` lists
+`npm audit` must stay clean (0 vulnerabilities as of 3.7.0); `npx npm-check-updates` lists
 drift. Advisories land continuously, so re-run it before every release, not just after upgrades. Three pins are held
 back on purpose — bumping them fails `npm install` on a peer conflict, not at build time:
 
 - **`@codemirror/state` / `@codemirror/view` are exact, no caret** — `obsidian` peer-depends on
   the exact versions it bundles (1.13.1 → `state 6.5.0`, `view 6.38.6`). Read
   `npm view obsidian@<v> peerDependencies` and match it; a minor bump is an `ERESOLVE`.
-- **`@eslint/js` stays on 9.x and `@eslint/json` on 0.14.0** — `eslint-plugin-obsidianmd` peers
-  `@eslint/js@^9.x` and pins `@eslint/json` exactly. That plugin is the community-review ruleset,
-  so it wins over a newer eslint.
+- **`@eslint/js` / `eslint` stay on 9.x** — `eslint-plugin-obsidianmd` is the community-review
+  ruleset, so it wins over a newer eslint; move only when it is verified against eslint 10. Since
+  0.5 the plugin carries `@eslint/json` as its own dependency (no longer a peer), so the repo no
+  longer lists it.
 - **`typescript` stays under 6.1** — `typescript-eslint@8.x` peers `>=4.8.4 <6.1.0`; there is no
   stable typescript-eslint that accepts TS 7 yet. Revisit when one ships.
 
@@ -425,14 +426,31 @@ override can go dead when the parent moves on (jsdom 30 pulled undici 8, retirin
 entry). A stale `package-lock.json` can report a phantom peer conflict; regenerating the lock
 surfaces the real one (`rm -rf node_modules package-lock.json && npm install`).
 
+**But a regenerated lock floats everything, including what ships.** `svelte` is bundled into
+`main.js`; a full regen during the 3.7.0 lint-tooling bump moved it 5.57 → 5.62 and grew the
+bundle by 65 KB with new build warnings. For a tooling-only change keep the lock and swap just the
+packages involved — `npm uninstall <pkgs>` then `npm install -D <pkgs>@<new>` gets past the
+phantom conflict without touching the rest — and prove it with `cmp main.js <previous build>`:
+byte-identical output means nothing shipped changed. An override added afterwards does not
+re-resolve an already-locked nested copy (`npm ls` reports it `invalid`); delete that
+`node_modules/<parent>/node_modules/<pkg>` entry from the lock and re-run `npm install`.
+
 Some overrides have no parent-side fix at all: `obsidian` pins `moment` exactly (2.29.4) and
 `svelte` ranges `devalue@^5` — `moment@2` / `devalue@5` overrides carry the patch until upstream
 moves. Same for `cross-spawn@7` (eslint pins `^7.0.6`), `undici@8` (jsdom) and `vite@8` (vitest).
 
-**Known residual: `minimatch` moderates (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4).** The only fix
-is 11.0.8+, but consumers sit on minimatch 3/8/9/10 (eslint, typescript-estree, eslint-plugin-n,
-json-schema-validator), so an override would cross majors. Dev-only lint tooling globbing our own
-files — accepted until the parents move to 11.
+**`minimatch` (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) — resolved after 3.7.0.** The fix is
+11.0.8+ only; 3.x is unaffected. Three consumers sat in the vulnerable 7–11.0.7 range:
+`typescript-estree` (10.x → fixed upstream in typescript-eslint 8.76), `eslint-plugin-json-schema-validator`
+(8.x → dropped by `eslint-plugin-obsidianmd` 0.5+) and `eslint-plugin-n` (9.x, pinned exactly by
+`@microsoft/eslint-plugin-sdl` 1.1.0 → carried by the `minimatch@9` override, the one deliberate
+cross-major override). If sdl ever moves eslint-plugin-n to a line that ranges minimatch 11, drop
+the override. json-schema-validator could **not** have been overridden: it calls minimatch's
+default export, which 9+ removed.
+
+`eslint-plugin-obsidianmd` 0.6 added `obsidianmd/prefer-instanceof` (cross-window
+`.instanceOf(...)` instead of `instanceof`): 7 warnings in `journal-tasks` as of the bump, not yet
+addressed.
 
 **`obsidian` is pinned exactly, never `latest`** — the API types are a build input; a floating tag
 made release builds non-reproducible. Bump it deliberately, together with the `@codemirror/*`
