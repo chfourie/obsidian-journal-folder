@@ -459,7 +459,7 @@ export class JournalFolderSidebarView extends ItemView {
     const settings = this.resolveFileSettings(file)
     if (!isTruthySetting(settings.autoTemplateEnabled)) return
     const template = await resolveNoteTemplate(this.plugin.app, file, settings)
-    if (template === null) {
+    if (template === null || template.trim() === '') {
       new Notice('No template is available for this note.')
       return
     }

@@ -36,6 +36,16 @@ export type JournalFolderSettings = {
   useFolderNameAsDefaultTitle: boolean
   defaultCalendarVisibleDesktop: boolean
   defaultCalendarVisibleMobile: boolean
+  // When true, a journal note — a correctly named note in a folder holding a
+  // `journal-folder.md` — shows the journal header without any
+  // `{journal-header}` token or `journal-header` code block in its text. A
+  // note that does carry one keeps it: the explicit header wins and decides
+  // where the header sits. **Global only** — a rendering preference for the
+  // whole vault, and the built-in default template depends on it.
+  automaticHeader: boolean
+  // Where the automatic header appears beyond the note's own tab. **Global
+  // only**, like `automaticHeader`.
+  automaticHeaderSurfaces: AutomaticHeaderSurfaces
   // Quarterly notes are off by default — turning them on activates the
   // YYYY-Q[1-4] file pattern and inserts quarters between year and month in
   // the higher/lower-order navigation. Folder-level override goes through
@@ -395,6 +405,11 @@ export type SignifierPlacement = 'margin' | 'margin-column'
 
 export type SidebarMode = 'static' | 'dynamic'
 
+//   `'note'`       — the note's own tab only (reading view and Live Preview).
+//   `'hover'`      — also the page preview shown when hovering a link.
+//   `'everywhere'` — also embeds (`![[note]]`, canvas cards) and PDF export.
+export type AutomaticHeaderSurfaces = 'note' | 'hover' | 'everywhere'
+
 export type RibbonButtonPlacement = 'menu' | 'ribbon' | 'off'
 
 export type RibbonPlacementKey =
@@ -434,6 +449,8 @@ export const DEFAULT_SETTINGS: JournalFolderSettings = {
   useFolderNameAsDefaultTitle: false,
   defaultCalendarVisibleDesktop: true,
   defaultCalendarVisibleMobile: false,
+  automaticHeader: true,
+  automaticHeaderSurfaces: 'note',
   quartersEnabled: false,
   autoTemplateEnabled: false,
   templateFolder: 'Templates/journal-folder',

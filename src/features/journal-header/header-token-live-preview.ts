@@ -40,14 +40,18 @@ import {
   setIcon,
   type TFile,
 } from 'obsidian'
+import { AUTOMATIC_HEADER_HOST_CLASS } from './automatic-header'
 import {
   type DocSpan,
   findHeaderTokenLines,
+  frontMatterEndLine,
+  hasExplicitHeader,
   headerTokenCursorRedirect,
   headerTokenEditPosition,
   headerTokenSourceShowing,
   headerTokenStepInPosition,
   isHeaderTokenLine,
+  mentionsHeader,
 } from './header-token'
 import { HEADER_TOKEN_HOST_CLASS } from './process-header-tokens'
 
@@ -58,6 +62,8 @@ export interface HeaderTokenLivePreviewContext {
   // False for a note the header renders nothing in. Its token then stays
   // plain text, since an empty widget would leave the line unreachable.
   rendersIn: (file: TFile) => boolean
+  // True for a note that shows the header with no token or block in its text.
+  automaticIn: (file: TFile) => boolean
 }
 
 const refreshHeaderTokensEffect = StateEffect.define<null>()
@@ -72,13 +78,22 @@ class RenderedHeader extends RangeValue {}
 
 const RENDERED_HEADER = new RenderedHeader()
 
+// Where the automatic header is drawn: a block widget with no text behind it,
+// on the given side of a document position.
+interface AutomaticHeaderPlace {
+  position: number
+  side: -1 | 1
+}
+
 interface HeaderTokenState {
   livePreview: boolean
   file: TFile | null
   path: string | null
   rendersInFile: boolean
+  automaticInFile: boolean
   generation: number
   tokens: readonly DocSpan[]
+  automatic: AutomaticHeaderPlace | null
   rendered: readonly DocSpan[]
   decorations: DecorationSet
   atomic: RangeSet<RenderedHeader>
@@ -125,19 +140,44 @@ function editSourceControl(view: EditorView, host: HTMLElement): HTMLElement {
   return control
 }
 
-class HeaderTokenWidget extends WidgetType {
+abstract class HeaderWidget extends WidgetType {
   constructor(
-    private readonly key: string,
-    private readonly file: TFile,
-    private readonly ctx: HeaderTokenLivePreviewContext
+    protected readonly key: string,
+    protected readonly file: TFile,
+    protected readonly ctx: HeaderTokenLivePreviewContext
   ) {
     super()
   }
 
-  eq(other: HeaderTokenWidget): boolean {
+  eq(other: HeaderWidget): boolean {
     return other.key === this.key
   }
 
+  destroy(dom: HTMLElement): void {
+    teardowns.get(dom)?.()
+    teardowns.delete(dom)
+  }
+
+  // The header's own links and controls handle their clicks; the editor must
+  // not move the cursor for them.
+  ignoreEvent(): boolean {
+    return true
+  }
+}
+
+// The header of a note whose text asks for none. Nothing in the document
+// stands behind it, so it offers no source to edit and the cursor never rests
+// on it.
+class AutomaticHeaderWidget extends HeaderWidget {
+  toDOM(): HTMLElement {
+    const host = activeWindow.createDiv()
+    host.className = `${AUTOMATIC_HEADER_HOST_CLASS} jf-header-auto-live markdown-rendered`
+    teardowns.set(host, this.ctx.render(host, this.file))
+    return host
+  }
+}
+
+class HeaderTokenWidget extends HeaderWidget {
   toDOM(view: EditorView): HTMLElement {
     const host = activeWindow.createDiv()
     // `markdown-rendered` is Obsidian's own marker for rendered markdown, so
@@ -155,33 +195,46 @@ class HeaderTokenWidget extends WidgetType {
     host.appendChild(editSourceControl(view, host))
     return host
   }
-
-  destroy(dom: HTMLElement): void {
-    teardowns.get(dom)?.()
-    teardowns.delete(dom)
-  }
-
-  // The header's own links and controls handle their clicks; the editor must
-  // not move the cursor for them.
-  ignoreEvent(): boolean {
-    return true
-  }
 }
 
-function scanTokens(state: EditorState): DocSpan[] {
+interface HeaderSource {
+  tokens: readonly DocSpan[]
+  // The text asks for a header itself, by token or by code block.
+  explicit: boolean
+}
+
+const NO_HEADER_SOURCE: HeaderSource = { tokens: [], explicit: false }
+
+function scanHeaderSource(state: EditorState): HeaderSource {
   const doc = state.doc
-  let hasCandidate = false
+  let mentioned = false
   for (const line of doc.iterLines()) {
-    if (isHeaderTokenLine(line)) {
-      hasCandidate = true
+    if (mentionsHeader(line)) {
+      mentioned = true
       break
     }
   }
-  if (!hasCandidate) return []
-  return findHeaderTokenLines(doc.iterLines()).map((index) => {
+  if (!mentioned) return NO_HEADER_SOURCE
+  const tokens = findHeaderTokenLines(doc.iterLines()).map((index) => {
     const line = doc.line(index + 1)
     return { from: line.from, to: line.to }
   })
+  return {
+    tokens,
+    explicit: tokens.length > 0 || hasExplicitHeader(doc.toJSON()),
+  }
+}
+
+// The automatic header leads the note's body: above the first line after the
+// front matter, or below the front matter when nothing follows it.
+function automaticHeaderPlace(state: EditorState): AutomaticHeaderPlace {
+  const doc = state.doc
+  const frontMatterEnd = frontMatterEndLine(doc.iterLines())
+  if (frontMatterEnd === null) return { position: 0, side: -1 }
+  const firstBodyLine = frontMatterEnd + 2
+  return firstBodyLine <= doc.lines
+    ? { position: doc.line(firstBodyLine).from, side: -1 }
+    : { position: doc.length, side: 1 }
 }
 
 const sameSpans = (a: readonly DocSpan[], b: readonly DocSpan[]): boolean =>
@@ -210,10 +263,23 @@ export function headerTokenLivePreviewExtension(
     rendered: readonly DocSpan[]
   ): HeaderTokenState => {
     const file = base.file
-    if (file === null || rendered.length === 0) {
-      return { ...base, ...NOTHING_RENDERED }
-    }
+    if (file === null) return { ...base, ...NOTHING_RENDERED }
     const key = `${file.path}#${base.generation}`
+    if (base.automatic !== null) {
+      const { position, side } = base.automatic
+      return {
+        ...base,
+        ...NOTHING_RENDERED,
+        decorations: Decoration.set(
+          Decoration.widget({
+            widget: new AutomaticHeaderWidget(key, file, ctx),
+            block: true,
+            side,
+          }).range(position)
+        ),
+      }
+    }
+    if (rendered.length === 0) return { ...base, ...NOTHING_RENDERED }
     return {
       ...base,
       rendered,
@@ -233,7 +299,8 @@ export function headerTokenLivePreviewExtension(
 
   // `rendersIn` can walk the vault (template-folder detection), so it is asked
   // again only when the file or the settings changed — or when the note gains
-  // its first token — never per keystroke.
+  // its first token — never per keystroke. `automaticIn` is asked once per
+  // file and refresh.
   const compute = (
     state: EditorState,
     previous: HeaderTokenState | null,
@@ -244,19 +311,35 @@ export function headerTokenLivePreviewExtension(
     const file = state.field(editorInfoField, false)?.file ?? null
     const path = file?.path ?? null
     const generation = (previous?.generation ?? 0) + (refreshed ? 1 : 0)
-    const tokens = livePreview && file !== null ? scanTokens(state) : []
-    const contextKept =
-      previous !== null &&
-      !refreshed &&
-      previous.path === path &&
-      previous.tokens.length > 0
+    const { tokens, explicit } =
+      livePreview && file !== null ? scanHeaderSource(state) : NO_HEADER_SOURCE
+    const fileKept = previous !== null && !refreshed && previous.path === path
     const rendersInFile =
       file !== null && tokens.length > 0
-        ? contextKept
+        ? fileKept && previous.tokens.length > 0
           ? previous.rendersInFile
           : ctx.rendersIn(file)
         : false
-    const base = { livePreview, file, path, rendersInFile, generation, tokens }
+    const automaticInFile =
+      file !== null
+        ? fileKept
+          ? previous.automaticInFile
+          : ctx.automaticIn(file)
+        : false
+    const automatic =
+      livePreview && automaticInFile && !explicit
+        ? automaticHeaderPlace(state)
+        : null
+    const base = {
+      livePreview,
+      file,
+      path,
+      rendersInFile,
+      automaticInFile,
+      generation,
+      tokens,
+      automatic,
+    }
     return draw(base, rendersInFile ? renderedSpans(state, tokens) : [])
   }
 

@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { App, Plugin, TFile, type PluginManifest } from 'obsidian'
 import { JournalAutoTemplateFeature } from '../../src/features/journal-auto-template'
-import { DEFAULT_AUTO_TEMPLATE } from '../../src/features/journal-auto-template/auto-template-content'
+import { HEADER_TOKEN_TEMPLATE } from '../../src/features/journal-auto-template/auto-template-content'
 import {
   DEFAULT_SETTINGS,
   type JournalFolderSettings,
@@ -96,14 +96,32 @@ describe('JournalAutoTemplateFeature', () => {
     // fresh app per test happens inside each setupFeature call
   })
 
-  it('seeds new daily notes with the built-in default when enabled', async () => {
-    ;({ app } = setupFeature({ autoTemplateEnabled: true }))
+  it('seeds new daily notes with the header token when headers are not automatic', async () => {
+    ;({ app } = setupFeature({
+      autoTemplateEnabled: true,
+      automaticHeader: false,
+    }))
     seedJournalFolder(app)
 
     const file = await createFile(app, 'Journal', '2026-05-07')
 
     // @ts-expect-error
-    expect(await app.vault.read(file)).toBe(DEFAULT_AUTO_TEMPLATE)
+    expect(await app.vault.read(file)).toBe(HEADER_TOKEN_TEMPLATE)
+  })
+
+  it('leaves new notes untouched when the built-in default is all there is and headers are automatic', async () => {
+    ;({ app } = setupFeature({
+      autoTemplateEnabled: true,
+      automaticHeader: true,
+    }))
+    seedJournalFolder(app)
+    const modify = vi.spyOn(app.vault, 'modify')
+
+    const file = await createFile(app, 'Journal', '2026-05-07')
+
+    // @ts-expect-error
+    expect(await app.vault.read(file)).toBe('')
+    expect(modify).not.toHaveBeenCalled()
   })
 
   it('seeds from the matching tier file in the global template folder', async () => {
@@ -242,12 +260,16 @@ describe('JournalAutoTemplateFeature', () => {
   })
 
   it('seeds quarterly notes when quarters are enabled', async () => {
-    ;({ app } = setupFeature({ autoTemplateEnabled: true, quartersEnabled: true }))
+    ;({ app } = setupFeature({
+      autoTemplateEnabled: true,
+      quartersEnabled: true,
+      automaticHeader: false,
+    }))
     seedJournalFolder(app)
 
     const file = await createFile(app, 'Journal', '2026-Q2')
     // @ts-expect-error
-    expect(await app.vault.read(file)).toBe(DEFAULT_AUTO_TEMPLATE)
+    expect(await app.vault.read(file)).toBe(HEADER_TOKEN_TEMPLATE)
   })
 
   it('does not overwrite a file that already has content', async () => {

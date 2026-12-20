@@ -7,6 +7,54 @@ Each release heading must be `## [x.y.z]` (the release workflow extracts the
 section between that heading and the next `## [` to populate the GitHub
 release body).
 
+## [3.8.0]
+
+### Added
+- **Journal notes show their header automatically.** A note with a recognised
+  name (`2026-05-04`, `2026-W19`, `2026-05`, `2026`, …) in a journal folder now
+  shows the journal header at its top — below the title and properties — in
+  reading view and in Live Preview, with nothing written into the note. On by
+  default; turn it off with *Settings → Journal Folder → Journal header → Show
+  header automatically*.
+- **Tokens and code blocks are no longer required.** The automatic header is
+  now the recommended way to get a header: a journal note needs nothing in it.
+  The `{journal-header}` token and the `journal-header` code block remain
+  supported for the cases it doesn't cover — placing the header somewhere
+  other than the top of the note, showing it on every surface, or (code block
+  only) per-header settings.
+- **A setting for where the automatic header appears.** *Automatic header
+  appears in* chooses between the note's own tab (the default), the note's own
+  tab and hover previews, or everywhere — embeds and PDF export included.
+- A note that contains a `{journal-header}` token or a `journal-header` code
+  block keeps using that one, exactly as before: the header renders where you
+  put it, on every surface, and a code block keeps its own settings.
+
+### Changed
+- **Upgrading: date-named notes in your journal folders that had no header now
+  show one.** Notes that already have a token or a code block are unaffected —
+  leave them as they are, or delete the token or block to hand the note over
+  to the automatic header. Turn off *Show header automatically* to restore the
+  3.7 behaviour.
+- **New notes are no longer seeded with a `{journal-header}` line** by the
+  built-in default template while automatic headers are on — a new note with
+  no template of its own stays empty and still shows its header. *Create
+  template files* likewise creates empty template notes. With automatic
+  headers off, both go back to the token. Template notes you already have are
+  left alone; if they contain a token, new notes keep getting it.
+- *Re-populate note from template* now says so when there is no template to
+  apply, instead of emptying the note.
+
+### Fixed
+- **A `{journal-header}` token now renders in PDF export.** It was printed as
+  the literal text `{journal-header}`.
+
+### Known limitations
+- A hover preview or an embed of a completely **empty** note shows no
+  automatic header (the note's own tab does). Add a `{journal-header}` token to
+  the note if you want a header there.
+- An embed of a single heading or block never gets an automatic header.
+- Source mode shows no automatic header — it stays a raw editing view.
+
 ## [3.7.2]
 
 ### Fixed

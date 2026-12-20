@@ -58,6 +58,77 @@ export function findHeaderTokenLines(lines: Iterable<string>): number[] {
   return found
 }
 
+const HEADER_BLOCK_LANGUAGE = 'journal-header'
+
+const HEADER_MENTION = /journal-header/i
+
+// A cheap first look: a line that fails this can be neither a token nor the
+// opening of a `journal-header` code block.
+export function mentionsHeader(text: string): boolean {
+  return HEADER_MENTION.test(text)
+}
+
+interface HeaderScan {
+  found: boolean
+  frontMatterLeftOpen: boolean
+}
+
+function scanForHeader(
+  lines: readonly string[],
+  honourFrontMatter: boolean
+): HeaderScan {
+  const fences = createFenceTracker()
+  let inFrontMatter = false
+  for (const [index, line] of lines.entries()) {
+    if (honourFrontMatter && index === 0 && FRONT_MATTER_FENCE.test(line)) {
+      inFrontMatter = true
+      continue
+    }
+    if (inFrontMatter) {
+      if (FRONT_MATTER_FENCE.test(line)) inFrontMatter = false
+      continue
+    }
+    if (fences.next(line)) {
+      const language = fences.openedInfo?.split(/\s+/)[0].toLowerCase()
+      if (language === HEADER_BLOCK_LANGUAGE) {
+        return { found: true, frontMatterLeftOpen: false }
+      }
+      continue
+    }
+    if (isHeaderTokenLine(line)) {
+      return { found: true, frontMatterLeftOpen: false }
+    }
+  }
+  return { found: false, frontMatterLeftOpen: inFrontMatter }
+}
+
+// True when the note's own text asks for a header: a token line or a
+// `journal-header` code block, outside front matter and outside any other
+// fenced block. Such a note gets no automatic header — the explicit one wins
+// and decides where the header sits. A `---` first line that never closes is
+// not front matter, so the text below it still counts.
+export function hasExplicitHeader(lines: readonly string[]): boolean {
+  if (!lines.some(mentionsHeader)) return false
+  const scan = scanForHeader(lines, true)
+  if (scan.found || !scan.frontMatterLeftOpen) return scan.found
+  return scanForHeader(lines, false).found
+}
+
+// Zero-based index of the line that closes the note's front matter; null when
+// the note has none (or never closes it).
+export function frontMatterEndLine(lines: Iterable<string>): number | null {
+  let index = 0
+  for (const line of lines) {
+    const current = index++
+    if (current === 0) {
+      if (!FRONT_MATTER_FENCE.test(line)) return null
+      continue
+    }
+    if (FRONT_MATTER_FENCE.test(line)) return current
+  }
+  return null
+}
+
 export interface DocSpan {
   from: number
   to: number

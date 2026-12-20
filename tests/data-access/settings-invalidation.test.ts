@@ -215,6 +215,10 @@ describe('readingViewRenderAffected (rerender(true) gate)', () => {
       true
     )
     expect(rerenders(withChange({ quartersEnabled: true }))).toBe(true)
+    expect(rerenders(withChange({ automaticHeader: false }))).toBe(true)
+    expect(
+      rerenders(withChange({ automaticHeaderSurfaces: 'everywhere' }))
+    ).toBe(true)
   })
 
   it('fires for a field unknown to the inert list (fail-safe default)', () => {

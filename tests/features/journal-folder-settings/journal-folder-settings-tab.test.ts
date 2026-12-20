@@ -136,6 +136,7 @@ describe('JournalFolderSettingsTab (declarative)', () => {
       expect(headings).toEqual(
         expect.arrayContaining([
           'General',
+          'Journal header',
           'Sidebar',
           'Ribbon',
           'Today',
@@ -227,6 +228,21 @@ describe('JournalFolderSettingsTab (declarative)', () => {
       })
       expect(isVisible(heading)).toBe(true)
       expect(isVisible(level)).toBe(true)
+    })
+
+    it('offers the automatic-header surfaces only while the header is automatic', () => {
+      const { tab, store } = makeTab({ automaticHeader: true })
+      const defs = tab.getSettingDefinitions() as AnyDefinition[]
+      const toggle = findByName(defs, 'Show header automatically')
+      const surfaces = findByName(defs, 'Automatic header appears in')
+      expect(toggle.control!.key).toBe('automaticHeader')
+      expect(surfaces.control!.key).toBe('automaticHeaderSurfaces')
+      expect(isVisible(surfaces)).toBe(true)
+      void store.saveSettings({
+        ...store.getCurrentSettings(),
+        automaticHeader: false,
+      })
+      expect(isVisible(surfaces)).toBe(false)
     })
 
     it('gates template fields on autoTemplateEnabled', () => {
@@ -414,13 +430,35 @@ describe('scaffoldTemplateFiles', () => {
     const created: string[] = []
     app.vault.getAbstractFileByPath = ((path: string) =>
       existingPaths.includes(path) ? ({ path } as never) : null) as never
-    app.vault.create = (async (path: string) => {
+    const bodies: string[] = []
+    app.vault.create = (async (path: string, body: string) => {
       created.push(path)
+      bodies.push(body)
       return { path } as never
     }) as never
     app.vault.createFolder = (async () => ({}) as never) as never
-    return { app, created }
+    return { app, created, bodies }
   }
+
+  it('seeds empty templates while the header renders automatically', async () => {
+    const { app, bodies } = makeApp()
+    await scaffoldTemplateFiles(app, {
+      ...DEFAULT_SETTINGS,
+      templateFolder: 'templates',
+      automaticHeader: true,
+    })
+    expect(new Set(bodies)).toEqual(new Set(['']))
+  })
+
+  it('seeds the header token when the header must be asked for', async () => {
+    const { app, bodies } = makeApp()
+    await scaffoldTemplateFiles(app, {
+      ...DEFAULT_SETTINGS,
+      templateFolder: 'templates',
+      automaticHeader: false,
+    })
+    expect(new Set(bodies)).toEqual(new Set(['{journal-header}\n']))
+  })
 
   it('creates the standard tier templates plus the default fallback', async () => {
     const { app, created } = makeApp()

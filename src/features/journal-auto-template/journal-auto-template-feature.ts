@@ -112,7 +112,7 @@ export class JournalAutoTemplateFeature extends PluginFeature {
     if (existing.length > 0) return
 
     const template = await resolveNoteTemplate(this.plugin.app, file, settings)
-    if (template === null) return
+    if (template === null || template === '') return
     await this.plugin.app.vault.modify(file, template)
   }
 

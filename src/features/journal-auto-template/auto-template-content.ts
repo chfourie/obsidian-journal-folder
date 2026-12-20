@@ -16,11 +16,22 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-// Built-in fallback used when neither the global setting nor the
-// per-folder `journal-folder.md` body provides a template: the one-line
-// header token. It stays rendered in Live Preview wherever the cursor lands,
-// so it needs no comment line above it to park the cursor on.
-export const DEFAULT_AUTO_TEMPLATE = '{journal-header}\n'
+import type { JournalFolderSettings } from '../../data-access'
+
+// The one-line header token as a template body. It stays rendered in Live
+// Preview wherever the cursor lands, so it needs no comment line above it to
+// park the cursor on.
+export const HEADER_TOKEN_TEMPLATE = '{journal-header}\n'
+
+// Built-in fallback used when neither the template notes nor the per-folder
+// `journal-folder.md` body provide a template. A vault that renders the header
+// automatically needs nothing in its notes; with that turned off the token
+// carries the header.
+export function builtInAutoTemplate(
+  settings: Pick<JournalFolderSettings, 'automaticHeader'>
+): string {
+  return settings.automaticHeader ? '' : HEADER_TOKEN_TEMPLATE
+}
 
 // Strips a leading YAML front-matter block. Recognises both `---\n...\n---`
 // and the rare `---\r\n...\r\n---` line-ending variants. Anything else is

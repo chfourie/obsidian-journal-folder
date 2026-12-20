@@ -1,6 +1,6 @@
 # Journal Folder
 
-An Obsidian community plugin that turns *any* folder in your vault into a journal. Drop a note named `2026-05-04.md` (or `2026-W19.md`, `2026-05.md`, `2026.md`) into a folder, put `{journal-header}` on its first line, and the plugin renders a navigable header, an inline calendar picker, and a sidebar with everything in reach.
+An Obsidian community plugin that turns *any* folder in your vault into a journal. Mark a folder as a journal, drop a note named `2026-05-04.md` (or `2026-W19.md`, `2026-05.md`, `2026.md`) into it, and the plugin renders a navigable header, an inline calendar picker, and a sidebar with everything in reach — with nothing to add to the note itself.
 
 You can run as many independent journals as you like in the same vault. A folder per project, a folder for personal notes, a folder per client — each gets its own settings, its own sequence of notes, and its own header.
 
@@ -8,11 +8,11 @@ You can run as many independent journals as you like in the same vault. A folder
 
 ## What you get
 
-- **A navigable header** in every journal note — backward / forward chips, a *Today* link, a *More…* popover for higher-order period jumps, and an optional inline calendar. [Read more →](#the-journal-header)
+- **A navigable header** in every journal note, shown automatically with nothing to add to the note — backward / forward chips, a *Today* link, a *More…* popover for higher-order period jumps, and an optional inline calendar. [Read more →](#the-journal-header)
 - **A calendar picker** that mirrors your whole journal — existing / missing / today / current-note states, fold-out month grid, configurable defaults per platform. [Read more →](#the-calendar-picker)
 - **A plugin menu** — one ribbon icon (and the *Open Journal Folder menu* command) opens a quick-action menu: open either sidebar, switch between light and dark mode, or initialise a new journal folder. [Read more →](#the-plugin-menu)
 - **A sidebar tab** with folder picker, calendar, and one-click access to every journal-folder action — *Switch to default*, *Set as default*, *Edit folder configuration*, *Initialise a new journal folder*. [Read more →](#sidebar-tab)
-- **Auto-fill new journal notes** from note-based templates (one per tier, with per-folder overrides), so you don't need Templater just to inject the `{journal-header}` token. [Read more →](#auto-fill-new-journal-notes)
+- **Auto-fill new journal notes** from note-based templates (one per tier, with per-folder overrides), so every new entry starts with the sections you want — no Templater needed. [Read more →](#auto-fill-new-journal-notes)
 - **Quarterly notes** as an opt-in fifth tier between yearly and monthly. [Read more →](#quarterly-notes-opt-in)
 - **Tasks** — surface Markdown tasks from journal notes in the sidebar panel or in any note via a `journal-tasks` code block, with user-defined task flows, a scope picker (anchor × range + folder) for choosing exactly which tasks appear, tag-driven **task categories** (optionally range-capped so day-local chores stay out of wider rollups), and bullet-journal **task migration** that rolls unfinished tasks between notes with a reference trail. [Read more →](#tasks)
 - **Signifiers** — bind an icon to a tag (BUJO-style) and it appears in the left margin wherever the tag does, so you can scan a note at a glance. [Read more →](#signifiers)
@@ -24,7 +24,7 @@ You can run as many independent journals as you like in the same vault. A folder
 Most journaling plugins assume one global daily-notes folder. *Journal Folder* assumes nothing about *where* journals live or *how many* you keep. Conventions that hold:
 
 - A note's basename is its date. Filename formats are fixed; everything else (title, link labels, calendar visibility, folder title) is configurable.
-- Settings cascade from global → folder → embedded. Per-folder overrides live in `journal-folder.md`; per-header overrides live inside a `journal-header` code block (the one case where the code block is still the right form — everywhere else use the `{journal-header}` token).
+- Settings cascade from global → folder → embedded. Per-folder overrides live in `journal-folder.md`; per-header overrides live inside a `journal-header` code block (the one case where the code block is still the right form — everywhere else the header shows automatically and the note needs nothing in it).
 - The plugin only acts on files matching the date conventions, so the rest of the folder's contents are ignored.
 
 The vault root is **not** supported as a journal folder — Obsidian's link resolution behaves differently there.
@@ -59,8 +59,8 @@ Copy `main.js`, `manifest.json`, and `styles.css` into `<vault>/.obsidian/plugin
 
 1. Pick a folder in your vault for your journal (e.g. `Personal`, `Project — Atlas`, …). The vault root isn't supported — make it a real folder.
 2. Click the **Journal Folder** ribbon icon (left edge of the workspace) and choose **Initialise a new journal folder** from the menu. Pick your folder.
-3. The plugin creates a `journal-folder.md` in that folder. Click any cell on the calendar to create your first daily/weekly/monthly note — it gets the `{journal-header}` token automatically if you've turned on *Auto-fill new journal notes*.
-4. Open the new note. You should see the rendered header at the top.
+3. The plugin creates a `journal-folder.md` in that folder. Click any cell on the calendar to create your first daily/weekly/monthly note.
+4. Open the new note. You should see the rendered header at the top — the note itself is still empty, because the header [shows automatically](#the-journal-header). There is no token or code block to add.
 
 Once you have one journal folder, repeat the *Initialise* step for any other folder you want as a journal — each can have its own settings.
 
@@ -68,7 +68,7 @@ Once you have one journal folder, repeat the *Initialise* step for any other fol
 
 - **Themes that style task checkboxes** (Minimal, Things, AnuPpuccin, Border, …) coexist via a flow's *Theme checkbox* rendering mode. [Read more →](#using-with-a-theme-that-styles-tasks)
 - **The Obsidian Tasks plugin** shares the same checkbox alphabet; keep `task-interaction-scope` on `lists` so both plugins stay out of each other's way. [Read more →](#using-with-the-obsidian-tasks-plugin)
-- **Templater** with *Folder Templates* is the cleanest way to inject the `{journal-header}` token automatically if you'd rather not use the plugin's built-in auto-template.
+- **Templater** with *Folder Templates* works fine alongside the plugin if you'd rather not use its built-in auto-template. Notes it creates need no header line, token or code block: the header shows automatically.
 
 ## Configuration
 
@@ -108,17 +108,58 @@ User guide (everything below is in this page):
 
 ## The journal header
 
-Every journal note gets a header from a one-line token — `{journal-header}`, alone on a line, usually the first. This is the **recommended way** to add a header (since 3.7.0); the older `journal-header` code block [still works](#the-journal-header-code-block-still-supported).
+Every journal note gets a header **automatically** (since 3.8.0). A note with a [recognised name](#recognised-file-names) in a journal folder shows the header at its top — below the note's title and properties — in reading view and in Live Preview. **Nothing has to be in the note: no token, no code block.** This is the recommended way to use the plugin, and it is on by default.
+
+The `{journal-header}` token and the `journal-header` code block from earlier releases are **no longer required**. Both still work, and a note that has one keeps using it, but you only need one for the [few cases](#placing-the-header-yourself-optional) the automatic header doesn't cover:
+
+| | Automatic header (recommended) | `{journal-header}` token (optional) | `journal-header` code block (optional) |
+| --- | --- | --- | --- |
+| What goes in the note | **Nothing** | One line | A fenced block |
+| Where the header sits | Top of the note, below title and properties | Where you put the token | Where you put the block |
+| Hover previews, embeds, PDF export | As chosen in *Automatic header appears in* | Always | Always |
+| Per-header `key: value` settings | No | No | Yes |
+| Use it | For every journal note, unless a column to the right applies | To move the header, or to show it on every surface | For per-header settings |
+
+![A journal note in Live Preview showing its header automatically, with no token or code block in the note](docs/screenshots/header-automatic-live-preview.png)
+
+Two settings under *Settings → Community plugins → Journal Folder → Journal header* control it. Both are global:
+
+- **Show header automatically** — on by default. Turn it off and a note shows a header only where it has a `{journal-header}` token or a `journal-header` code block, as in 3.7.
+- **Automatic header appears in** — where the automatic header shows besides the note's own tab:
+
+  | Choice | The note's own tab | Hover previews | Embeds and PDF export |
+  | --- | --- | --- | --- |
+  | *The note's own tab* (default) | Yes | No | No |
+  | *Own tab and hover previews* | Yes | Yes | No |
+  | *Everywhere, including embeds and PDF export* | Yes | Yes | Yes |
+
+  A note opened in a split or a pop-out window counts as its own tab. An embed of one heading or block of a note (`![[2026-05-04#Notes]]`) never gets a header, and neither does a hover preview or embed of a note that is completely **empty** — there is nothing rendered for the header to attach to. Give such a note a `{journal-header}` token if you want a header there.
+
+**Source mode** never shows the automatic header; it stays a raw editing view.
+
+> [!NOTE]
+> Upgrading from 3.7? Date-named notes in your journal folders that had no header now show one. Notes that already carry a token or a code block are unaffected: leave them as they are, or [delete the token or block](#notes-that-already-have-a-token-or-a-code-block) to hand the note over to the automatic header. To go back to 3.7 behaviour, turn off *Show header automatically*.
+
+### Placing the header yourself (optional)
+
+You can skip this section unless the automatic header isn't enough. A note that contains a `{journal-header}` token or a `journal-header` code block **uses that one instead** of the automatic header — the header then renders where you put it, and (for the code block) with its own settings. The only reasons to add one:
+
+- You want the header somewhere other than the top of the note.
+- You want it wherever the note is rendered — every embed, hover preview and PDF export — regardless of the *Automatic header appears in* setting.
+- You want per-header settings, which only the code block carries.
+- You keep *Show header automatically* turned off.
+
+If you do place one, use the one-line token; the older `journal-header` code block [still works](#the-journal-header-code-block-still-supported) and is the form to use for per-header settings.
 
 ```markdown
 {journal-header}
 ```
 
-That's it. The plugin renders a header keyed off the note's filename in place of that line. The token is matched case-insensitively and tolerates spaces inside the braces, but it must be the only thing on its line; inside a fenced code block or front matter it stays plain text.
+The plugin renders a header keyed off the note's filename in place of that line. The token is matched case-insensitively and tolerates spaces inside the braces, but it must be the only thing on its line; inside a fenced code block or front matter it stays plain text.
 
 #### In the editor
 
-In **Live Preview** the header stays rendered wherever the cursor goes — it never falls back to its raw text because the cursor happens to be on that line:
+In **Live Preview** an automatic header sits above the first line of the note; there is no text behind it, so the cursor never lands on it. A header that comes from a token stays rendered wherever the cursor goes — it never falls back to its raw text because the cursor happens to be on that line:
 
 - The cursor passes over the header in one step. Arrowing down from the line above lands on the line below, and the other way round; a note that opens with its cursor at the very top starts on the line under the header, so you can just type.
 - To edit the token itself, click the **`</>` edit-source icon** in the header's top-right corner. The token text shows with the cursor inside it; the header renders again as soon as the cursor leaves the token.
@@ -127,7 +168,7 @@ In **Live Preview** the header stays rendered wherever the cursor goes — it ne
 
 **Source mode** shows the raw `{journal-header}` text, as it does for everything else.
 
-![The journal header rendered in Live Preview, with the edit-source icon in its top-right corner](docs/screenshots/header-live-preview.png)
+![A header placed with a `{journal-header}` token, rendered in Live Preview with the edit-source icon in its top-right corner](docs/screenshots/header-live-preview.png)
 
 #### The `journal-header` code block (still supported)
 
@@ -138,9 +179,9 @@ Before the token there was a fenced code block, and it keeps working exactly as 
 ```
 ````
 
-**Prefer the token** unless you need per-header settings. How the two differ:
+Neither is needed for a header to show. When you do place one, **prefer the token** unless you need per-header settings. How the two differ:
 
-| | `{journal-header}` token (recommended) | `journal-header` code block |
+| | `{journal-header}` token (preferred of the two) | `journal-header` code block |
 | --- | --- | --- |
 | Source | One line | Two fence lines, usually plus a comment line above |
 | Live Preview, cursor on it | **Stays rendered**; the cursor passes over it | Falls back to raw text while the cursor is inside the fence |
@@ -148,14 +189,16 @@ Before the token there was a fenced code block, and it keeps working exactly as 
 | Leading `%% … %%` comment line | Not needed | Recommended, to keep the cursor off the fence when a note opens |
 | Per-header `key: value` settings | Not supported | Supported ([embedded settings](#layer-3--embedded-key-value)) |
 | Reading view / Source mode | Rendered header / raw text | Rendered header / raw text |
-| Used by the built-in default template | Yes | No (was the default up to 3.6.1) |
+| Used by the built-in default template | Only while *Show header automatically* is off | No (was the default up to 3.6.1) |
 
 The code block is rendered by Obsidian's own code-block machinery, which is why it shows its source whenever the cursor is inside it — and why notes written for it often start with a hidden comment line such as `%% JOURNAL NOTE %%`, to give the cursor somewhere else to land.
 
-**Switching an existing note over** is a manual edit: replace the comment line and the empty fenced block with a single `{journal-header}` line. There is no need to — both forms render the same header — and a block that carries `key: value` settings should stay a block. Template notes you wrote yourself keep whatever form they use; only the *built-in* default changed.
+#### Notes that already have a token or a code block
+
+There is nothing you have to do: those notes render exactly as before. If you would rather have a note use the automatic header, delete its `{journal-header}` line — or the fenced block, together with the `%% … %%` comment line above it — and the header moves to the top of the note. Keep the token where its position matters, and keep a block that carries `key: value` settings. Template notes you wrote yourself are left alone too; a template that contains a token keeps putting it into new notes until you remove that line.
 
 > [!TIP]
-> Turn on the plugin's own [*Auto-fill new journal notes*](#auto-fill-new-journal-notes) feature to inject this block automatically into new notes — no extra plugins, and it's journal-aware (templates are notes, one per tier, with per-folder overrides). If you'd rather drive templating from elsewhere, the [Templater](https://silentvoid13.github.io/Templater/) plugin or the core *Templates* plugin can do the same job.
+> New notes need no header line. If you still want every new note to start with a token or a block — to fix its position, say — put it in a template note and turn on the plugin's own [*Auto-fill new journal notes*](#auto-fill-new-journal-notes) feature. The [Templater](https://silentvoid13.github.io/Templater/) plugin or the core *Templates* plugin can do the same job.
 
 ### What the header shows
 
@@ -335,7 +378,7 @@ Items:
 
 ## Auto-fill new journal notes
 
-The plugin can seed new journal notes with a template body, so you don't need Templater (or another helper plugin) just to drop the `{journal-header}` token at the top of every new note. Templates are **ordinary notes** you author and preview like any other — not text buried in settings.
+The plugin can seed new journal notes with a template body, so you don't need Templater (or another helper plugin) to start every entry with the same sections. The header needs no template — it [shows automatically](#the-journal-header). Templates are **ordinary notes** you author and preview like any other — not text buried in settings.
 
 ### Enabling
 
@@ -365,12 +408,12 @@ Each template is a note with a **standardized filename**, kept in a template fol
 
 The note's whole body — **front matter included** — is copied verbatim into the new entry, so you can template tags and properties too. Two settings (under *New-note template*) control where the plugin looks:
 
-- **Template folder** — the vault-wide folder holding the template notes. Default `Templates/journal-folder` (namespaced so it won't collide with your own `Templates/` folder or another template plugin). The **Create template files** button there scaffolds any missing standardized notes for you.
+- **Template folder** — the vault-wide folder holding the template notes. Default `Templates/journal-folder` (namespaced so it won't collide with your own `Templates/` folder or another template plugin). The **Create template files** button there scaffolds any missing standardized notes for you — empty while *Show header automatically* is on, holding a `{journal-header}` line while it is off.
 - **Per-folder override subfolder** — a subfolder *name* (default `Templates`) looked up relative to each journal folder. Drop a `monthly-template.md` into `<journalFolder>/Templates/` and it overrides the global one for that folder only — no extra setting needed.
 
 ### Editing a template previews it live
 
-Because templates are real notes, opening one that contains the `{journal-header}` token (or a `journal-header` code block) renders it **as the current period's entry** — header, calendar, and signifiers — so you see exactly what a fresh note will look like. A corner **TEMPLATE** ribbon marks the preview, and all of its navigation links and calendar cells are display-only (they point back at the template itself rather than navigating to real journal notes).
+Because templates are real notes, opening one that contains the `{journal-header}` token (or a `journal-header` code block) renders it **as the current period's entry** — header, calendar, and signifiers — so you see exactly what a fresh note will look like. A corner **TEMPLATE** ribbon marks the preview, and all of its navigation links and calendar cells are display-only (they point back at the template itself rather than navigating to real journal notes). A template without a token or block is shown as the plain note it is — the automatic header is for journal entries only.
 
 ![A monthly template note previewed live as the current month, with the TEMPLATE ribbon in the corner](docs/screenshots/template-preview.png)
 
@@ -387,15 +430,13 @@ For a new note the body is resolved in this order, **first non-empty wins**:
 1. **Per-folder override** — `<journalFolder>/<override>/<tier>-template.md`, then `<journalFolder>/<override>/default-template.md`.
 2. **Legacy folder body** — the markdown body of `journal-folder.md` (everything below its front matter). Still honoured for backward compatibility.
 3. **Global template folder** — `<templateFolder>/<tier>-template.md`, then `<templateFolder>/default-template.md`.
-4. **Built-in default** — the `{journal-header}` token on a line of its own.
+4. **Built-in default** — nothing while *Show header automatically* is on (the new note stays empty and still shows its header); the `{journal-header}` token on a line of its own while it is off.
 
 ### Example: a monthly template
 
 Create `Templates/journal-folder/monthly-template.md`:
 
 ```markdown
-{journal-header}
-
 ## Theme for the month
 
 ## Goals
@@ -405,7 +446,7 @@ Create `Templates/journal-folder/monthly-template.md`:
 ## Review
 ```
 
-Every new `YYYY-MM` note now starts from this body. To give one journal folder a different monthly template, drop a `monthly-template.md` into that folder's `Templates/` subfolder instead.
+Every new `YYYY-MM` note now starts from this body and shows its header automatically — the template needs no header line. Add a `{journal-header}` line only if you want the template note itself to [preview with its header](#editing-a-template-previews-it-live), or to fix where the header sits in the new notes. To give one journal folder a different monthly template, drop a `monthly-template.md` into that folder's `Templates/` subfolder instead.
 
 ### Migrating from older versions
 
@@ -434,7 +475,7 @@ Set `quarters-enabled: true` at any of the three layers:
   ---
   ```
 
-- **Per header** inside a single `journal-header` code block (the `{journal-header}` token takes no settings):
+- **Per header** inside a single `journal-header` code block (the automatic header and the `{journal-header}` token take no settings):
 
   ````markdown
   ```journal-header
@@ -959,6 +1000,9 @@ The full default shape lives in `src/data-access/journal-folder-settings.type.ts
   "hideJournalFolderNotes": true,
   "sidebarMode": "dynamic",
 
+  "automaticHeader": true,
+  "automaticHeaderSurfaces": "note",
+
   "tasksSidebarEnabled": false,
   "tasksSidebarReference": "dynamic",
   "tasksMaxItems": 200,
@@ -979,6 +1023,7 @@ A handful of fields are intentionally **not** honoured at the folder or embedded
 - `defaultJournalFolder` — UI preference, not a per-folder concept.
 - `hideJournalFolderNotes` — affects every `journal-folder.md` row in the file explorer.
 - `sidebarMode` — the sidebar is a singleton view.
+- `automaticHeader`, `automaticHeaderSurfaces` — whether a journal note shows a header without asking for one is a vault-wide behaviour; a note or folder that wants something else places a token or a block.
 - `tasksSidebarEnabled`, `tasksSidebarReference`, `tasksSidebarFolders`, `tasksShowCompleted`, `tasksMaxItems` — sidebar / process-wide task UI.
 - `taskFlows`, `defaultTaskFlow` — flow definitions live globally; folders pick which flow they use, not what's in it.
 - `taskInteractionScope` — interception runs at process-wide layers (markdown post-processor, editor extension).
@@ -1013,7 +1058,7 @@ The **body** of `journal-folder.md` (everything below the closing `---`) is the 
 
 ### Layer 3 — embedded `key: value`
 
-Inside the body of any `journal-header` or `journal-tasks` code block, lines of the form `key: value` override the same field for that single block. This is the one job the `journal-header` code block still has over the `{journal-header}` token, which takes no settings:
+Inside the body of any `journal-header` or `journal-tasks` code block, lines of the form `key: value` override the same field for that single block. This is the one job the `journal-header` code block still has: the automatic header and the `{journal-header}` token take no settings.
 
 ````markdown
 %% EDITING %%
@@ -1062,6 +1107,8 @@ All title patterns use [moment.js format syntax](https://momentjs.com/docs/#/dis
 | `yearly-note-auto-template-content`  | Template body used for new yearly notes when `auto-template-per-tier` is **on**. |
 | `default-journal-folder`             | Folder path the sidebar tab opens on by default. **Global only.** |
 | `hide-journal-folder-notes`          | If true (the default), every `journal-folder.md` is hidden from Obsidian's built-in file explorer. **Global only.** |
+| `automatic-header`                   | If true (the default), a journal note with no `{journal-header}` token or `journal-header` block shows the header automatically. See [The journal header](#the-journal-header). **Global only.** |
+| `automatic-header-surfaces`          | Where the automatic header shows: `'note'` (default — the note's own tab), `'hover'` (also hover previews) or `'everywhere'` (also embeds and PDF export). **Global only.** |
 | `sidebar-mode`                       | `'dynamic'` (default) makes the sidebar follow the active note; `'static'` holds whichever folder you picked. **Global only.** |
 | `tasks-sidebar-enabled`              | Whether the sidebar tab renders the tasks panel below the calendar. **Global only.** |
 | `tasks-sidebar-reference`            | `'today'` or `'dynamic'`. Sidebar's reference range for the task panel. **Global only.** |

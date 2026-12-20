@@ -225,6 +225,14 @@ promises awaited; plugin at `app.plugins.plugins['journal-folder']`) · `dev:dom
   `window.electronWindow.restore(); …show(); …focus()` (`open -a`, AppleScript, and CDP
   `Page.bringToFront` all failed where this worked). **A locked screen cannot** — start
   `caffeinate -d -i -m` while unlocked before any unattended run.
+- **To learn after the fact whether the display was off during a run:**
+  `pmset -g log | grep "Display is turned"` lists every on/off with a timestamp (works sandboxed);
+  compare with the run's log mtime. A blank view produces false *failures* of render assertions,
+  never false passes — but a test that only asserts an **absence** (`!exists(header)`) passes on a
+  blank view too, so pair every absence with a positive control in the same test or trust it only
+  next to passing render tests. Observed 2026-12-20: with the display off for a whole E2E run, the
+  window still reported `document.hidden === false` after the `restore/show/focus` recovery and
+  the full suite passed — display-off alone is not the failure, a hidden document is.
 - **Popout verification is fully scriptable:** `openPopoutLeaf()` → `openFile` →
   `doc = leaf.view.containerEl.ownerDocument` → `doc.defaultView.focus()` (programmatic focus does
   update `activeDocument` — assert it before trusting the run) → dispatch clicks and assert the
@@ -291,6 +299,16 @@ scenario matrix in `tests/e2e/TEST-PLAN.md`. Selectors are the shipped `data-jf-
   and fullscreen/maximized are left alone. It warns rather than fails — a cramped run still
   produces valid output. This is the supported way to widen shots; **never `Cmd+=` zoom** (that
   collapses the in-note calendar to one month).
+- **A new settings field must be added to the E2E baseline `data.json`, and that edit must be
+  `git add`-ed before the suite runs.** `updateSettingsFromStorage` merges the file over the
+  *in-memory* settings (`{...this.globalSettings, ...stored}`) and saves the result back. A key the
+  baseline lacks therefore keeps whatever the last test set it to — it **leaks across suites** —
+  and the write-back leaves the tracked file dirty after the run (Obsidian itself fires
+  `onExternalSettingsChange` on the final reset). Seen with `automaticHeader`: one test turned it
+  off and every later suite silently ran with it off. Insert the key at its `DEFAULT_SETTINGS`
+  position so the write-back is byte-identical. Staging matters because `resetVault`'s
+  `git checkout --` restores from the **index** — an unstaged baseline edit is wiped by the first
+  test.
 - **Injected `eval` code needs explicit semicolons.** `oneLine` collapses the payload to a single
   line, so the repo's semicolon-free style runs statements together — `Unexpected token 'const'`.
   Same root cause as the existing ban on `//` comments in injected code.
@@ -299,12 +317,24 @@ scenario matrix in `tests/e2e/TEST-PLAN.md`. Selectors are the shipped `data-jf-
 
 ## Screenshots
 
-`npm run screenshots` regenerates all 30 README PNGs idempotently — no manual prep. Filter with
+`npm run screenshots` regenerates all 34 README PNGs idempotently — no manual prep. Filter with
 `-- header`, list with `-- --list`, reuse the build with `-- --no-deploy`, re-cut crops with
 `-- --recrop`. Harness in `scripts/screenshots/` (`run.mjs`, the declarative `scenes.mjs`,
 `lib/`), reusing the E2E CLI/DOM plumbing and preflight against `demo-vault`. Run sandbox-off with
 the demo vault open and visible. See `scripts/screenshots/README.md`.
 
+- **The demo vault is token-free (3.8.0).** Its journal notes, template notes and
+  `journal-folder.md` bodies carry no `{journal-header}`; every header in the README shots is the
+  automatic one. The two scenes that need a token write their own throwaway note
+  (`header-live-preview` → `Personal/2026-05-05`, `template-preview` → a monthly template). Don't
+  add tokens back to demo notes.
+- **Stage demo-vault note edits before a screenshot run.** `deleteTempFiles` restores a tracked
+  scratch path with `git checkout --`, i.e. from the *index*: an unstaged edit to
+  `Templates/journal-folder/monthly-template.md` is silently reverted by the `template-preview`
+  scene.
+- **A crop built from generic selectors moves when the header does.** `signifiers-reading` unions
+  `.el-p` / `.el-ul` / `.el-h2`; a token header was an `.el-p` and sat inside the crop, the
+  automatic header lives in `.mod-header` and does not (715px → 479px tall, content only).
 - **Always capture from live Obsidian against the demo vault** — a previous Playwright mock
   harness drifted from real Svelte output and was deleted.
 - **Never `Cmd+=` zoom** "for readability": it narrows the pane, trips `pickVisibleMonthCount`, and
@@ -694,6 +724,63 @@ Mechanics are in [header-ui.md](header-ui.md#the-journal-header-token); these ar
   `vault=<name>` falls through to it (see the CLI section above).
 - **Demo-vault notes use the token**; the E2E fixtures deliberately keep the code block, so both
   forms stay covered (`header-nav` = block, `header-token` = token).
+
+**The automatic header (no token in the note)**
+
+Mechanics are in [header-ui.md](header-ui.md#the-automatic-header); these are the facts about
+Obsidian that shaped it, none of them documented, all verified live (1.13).
+
+- **Documentation stance (maintainer, 3.8.0): the automatic header is the preferred option, and
+  docs must make clear that a token or code block is no longer required.** In README, changelog
+  and settings copy, lead with "nothing in the note"; present the `{journal-header}` token and the
+  `journal-header` block as optional, for explicit placement, every-surface rendering, or (block
+  only) per-header settings. Examples and template samples stay token-free unless the token is
+  the point of the example.
+
+- **`.mod-header` is a virtualised *section* of the reading view, not fixed chrome.** The renderer
+  builds it once (`addHeader()` → `sections.unshift(header)`), re-fills it on `showPreview` (inline
+  title + properties are *prepended*), and on every pass calls
+  `sizer.setChildrenInPlace([...sections in range])`. So: (a) **any foreign child of
+  `.markdown-preview-sizer` is removed** on the next scroll — injected content must live *inside* a
+  section, and `.mod-header` is the only one that isn't note text; (b) `.mod-header` itself is
+  **detached when scrolled far away** and re-attached later as the same element — never use
+  `isConnected` to decide whether something mounted in it is still valid; (c) right after a
+  programmatic switch to source mode the sizer can be **empty** (no `.mod-header` yet) — wait for
+  it with a `MutationObserver` on the sizer rather than giving up.
+- **`ctx.containerEl` on a post-processor context is the surface's root** (absent from the d.ts):
+  the `.markdown-preview-sizer` for a tab, an embed and a hover preview; the
+  `.markdown-preview-view` page for PDF export. `el` is detached while the processor runs, so
+  `el.closest(...)` tells you nothing — classify from `containerEl`.
+- **Surface DOM.** Embed: `.internal-embed.markdown-embed[src] > .markdown-embed-content >
+  .markdown-preview-view > .markdown-preview-sizer > .mod-header` (its title/properties children
+  are `display: none`, the section itself isn't). Hover: `.popover.hover-popover >
+  .markdown-embed > …` the same. A heading/block embed has `#` in `src`.
+- **PDF export renders in a separate hidden window**: `body > .print > .markdown-preview-view`,
+  an optional bare `<h1>` (file name), then every block in its own wrapper `<div>`. The
+  post-processor is called **once**, with `el === ctx.containerEl` and `getSectionInfo() === null`;
+  promises it returns are awaited before printing. Anything that scans "the section's top-level
+  paragraphs" finds none there — iterate the wrappers. (This is how a `{journal-header}` token
+  came to print as literal text until 3.8.0.) To script an export without the save dialog,
+  temporarily proxy `window.electron.remote.dialog.showSaveDialog` and restore it afterwards.
+- **An empty note renders no section, so no post-processor runs** for its embed or hover preview.
+  The note's own tab must be found another way (workspace events → `MarkdownView.previewMode`).
+- **Event timing.** `file-open`, `layout-change` and `active-leaf-change` fire with the view's text
+  already loaded (`view.getViewData()`). A mode toggle through the command or `leaf.setViewState`
+  fires `layout-change`; `view.setState` alone does not. All are deferred while the window is
+  hidden. `metadataCache 'changed'` passes the new text as its second argument and also fires
+  for a file emptied on disk — the cheapest "file text changed" signal there is.
+- **A CodeMirror block widget with no text behind it** (`Decoration.widget({ block: true, side:
+  -1 })` at position 0) needs none of the token widget's cursor carrying: the cursor at 0 belongs
+  to the line below it. Prefer it over `Decoration.replace` whenever there is no source to hide.
+- **Never run `npm run deploy` to try an unreleased build** — it also pushes into the maintainer's
+  real vaults (`deploy-targets.json`). For the demo vault: `npm run build`, then copy `main.js`,
+  `styles.css`, `manifest.json` into `docs/demo-vault/.obsidian/plugins/journal-folder/` and
+  `plugin:reload`. Matters most for a build that changes a default, as this one did.
+- **A probe trap:** `root.querySelector(sel)?.isConnected` is always true when `root` is connected.
+  To learn whether an element you *held* was detached, keep the reference and ask it.
+- **The auto-template listener seeds scratch notes.** A journal-named note created empty in a
+  journal folder is filled by the *installed* build's built-in default before you look at it.
+  For an "empty note" probe, write `''` back with `vault.modify`, or turn `autoTemplateEnabled` off.
 
 **Signifiers & the measured gutter**
 

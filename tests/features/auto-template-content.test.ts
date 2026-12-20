@@ -1,9 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { stripFrontMatter } from '../../src/features/journal-auto-template/auto-template-content'
+import {
+  builtInAutoTemplate,
+  HEADER_TOKEN_TEMPLATE,
+  stripFrontMatter,
+} from '../../src/features/journal-auto-template/auto-template-content'
 import {
   isJournalFileBasename,
   journalUnitForBasename,
 } from '../../src/data-access/journal-note'
+
+describe('builtInAutoTemplate', () => {
+  it('is empty while the header renders automatically', () => {
+    expect(builtInAutoTemplate({ automaticHeader: true })).toBe('')
+  })
+
+  it('is the header token when the header must be asked for', () => {
+    expect(builtInAutoTemplate({ automaticHeader: false })).toBe(
+      HEADER_TOKEN_TEMPLATE
+    )
+    expect(HEADER_TOKEN_TEMPLATE).toBe('{journal-header}\n')
+  })
+})
 
 describe('stripFrontMatter', () => {
   it('removes a leading YAML block', () => {

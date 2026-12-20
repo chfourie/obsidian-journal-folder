@@ -50,6 +50,12 @@ export interface FenceTracker {
    * included) and must be skipped by task parsing.
    */
   next(line: string): boolean
+  /**
+   * The info string (`journal-tasks` in ```` ```journal-tasks ````) of the
+   * fence that the line last fed to `next` opened; null when that line opened
+   * no fence.
+   */
+  readonly openedInfo: string | null
 }
 
 const FENCE_OPEN = /^\s*(`{3,}|~{3,})(.*)$/
@@ -57,8 +63,13 @@ const FENCE_CLOSE = /^\s*(`{3,}|~{3,})\s*$/
 
 export function createFenceTracker(): FenceTracker {
   let open: { char: string; length: number } | null = null
+  let openedInfo: string | null = null
   return {
+    get openedInfo() {
+      return openedInfo
+    },
     next(line) {
+      openedInfo = null
       if (open) {
         const close = FENCE_CLOSE.exec(line)
         if (
@@ -75,6 +86,7 @@ export function createFenceTracker(): FenceTracker {
         const char = start[1][0]
         if (char === '`' && start[2].includes('`')) return false
         open = { char, length: start[1].length }
+        openedInfo = start[2].trim()
         return true
       }
       return false

@@ -29,14 +29,16 @@
 	user-select: none;
 }
 
-/* One-line `{journal-header}` token rendered by the editor (Live Preview).
+/* A header rendered by the editor (Live Preview) — for a one-line
+   `{journal-header}` token, or automatically for a journal note without one.
    The host is a CodeMirror block widget: `flow-root` keeps the header's own
    margins inside the measured box, the wrapping resets are the ones Obsidian
    gives its own rendered blocks (`.cm-embed-block`) so the editor's
    break-anywhere line wrapping doesn't split calendar day numbers, and the
    header drops its sticky stacking so the edit-source control beside it
    stays clickable. */
-.jf-header-token.jf-header-token-live {
+.jf-header-token.jf-header-token-live,
+.jf-header-auto.jf-header-auto-live {
 	position: relative;
 	display: flow-root;
 	white-space: normal;
@@ -44,7 +46,8 @@
 	word-break: normal;
 }
 
-.jf-header-token-live .journal-folder-header {
+.jf-header-token-live .journal-folder-header,
+.jf-header-auto-live .journal-folder-header {
 	position: relative;
 	z-index: auto;
 }

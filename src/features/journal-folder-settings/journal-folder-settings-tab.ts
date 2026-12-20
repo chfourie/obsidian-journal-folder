@@ -34,6 +34,7 @@ import {
   type TextComponent,
 } from 'obsidian'
 import {
+  type AutomaticHeaderSurfaces,
   DEFAULT_SETTINGS,
   DEFAULT_TEMPLATE_FILENAME,
   type JournalFolderSettings,
@@ -46,7 +47,7 @@ import {
   type TaskMigrationReferenceStyle,
   TEMPLATE_FILENAMES,
 } from '../../data-access'
-import { DEFAULT_AUTO_TEMPLATE, ensureFolderExists } from '../journal-auto-template'
+import { builtInAutoTemplate, ensureFolderExists } from '../journal-auto-template'
 import {
   renderBreadcrumb,
   renderTaskFlowDetail,
@@ -61,6 +62,15 @@ import {
   renderSignifiersSection,
 } from './signifier-category-editor'
 import { EmojiPickerModal, LucidePickerModal } from './icon-pickers'
+
+export const AUTOMATIC_HEADER_SURFACE_OPTIONS: Record<
+  AutomaticHeaderSurfaces,
+  string
+> = {
+  note: "The note's own tab",
+  hover: 'Own tab and hover previews',
+  everywhere: 'Everywhere, including embeds and PDF export',
+}
 
 export const START_OF_WEEK_OPTIONS: Record<StartOfWeekSetting, string> = {
   'locale-default': 'Locale default',
@@ -310,7 +320,7 @@ export async function scaffoldTemplateFiles(
     const path = `${dir}/${name}`
     if (app.vault.getAbstractFileByPath(path)) continue
     try {
-      await app.vault.create(path, DEFAULT_AUTO_TEMPLATE)
+      await app.vault.create(path, builtInAutoTemplate(settings))
       written++
     } catch {
       // Best effort — skip on failure.
@@ -484,6 +494,36 @@ export function buildGlobalSettingDefinitions(
             '"quarters-enabled: false" in that folder\'s journal-folder.md ' +
             'front matter.',
           control: { type: 'toggle', key: 'quartersEnabled' },
+        },
+      ],
+    },
+    {
+      type: 'group',
+      heading: 'Journal header',
+      items: [
+        {
+          name: 'Show header automatically',
+          desc:
+            'Every journal note (a correctly named note in a journal ' +
+            'folder) shows the journal header, with no {journal-header} ' +
+            'token or journal-header code block needed in the note. A note ' +
+            'that has one keeps it, where it sits in the note. While this ' +
+            'is on, the built-in new-note template is empty. Turn it off ' +
+            'to show the header only in notes that ask for it.',
+          control: { type: 'toggle', key: 'automaticHeader' },
+        },
+        {
+          name: 'Automatic header appears in',
+          desc:
+            'Where a note shows its automatic header. Embeds and hover ' +
+            'previews of a note with no content have nothing to draw it ' +
+            'on and show none.',
+          visible: () => cur().automaticHeader,
+          control: {
+            type: 'dropdown',
+            key: 'automaticHeaderSurfaces',
+            options: AUTOMATIC_HEADER_SURFACE_OPTIONS,
+          },
         },
       ],
     },

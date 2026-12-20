@@ -40,6 +40,30 @@ in `specs/` and is wired in `specs/index.mjs`.
 | 10 | Raw Source mode leaves the token as text | no header, no edit-source control | ✅ |
 | 11 | Outside a journal folder the token renders no header | Live Preview: raw token line; reading view: empty host | ✅ |
 
+### Automatic journal header — `automatic-header.spec.mjs`
+| # | Scenario | Assertion | Status |
+|---|----------|-----------|--------|
+| 1 | Reading view shows the header with no token in the note | `.mod-header > .jf-header-auto .journal-folder-header`, after `.metadata-container`, above the body; note text unchanged | ✅ |
+| 2 | An empty journal note shows the header | header present; file still empty | ✅ |
+| 3 | Reading-view chips navigate | `nav-forward` click → active file is the next day; one header, for that note | ✅ |
+| 4 | Live Preview shows it as a widget | `.jf-header-auto-live` leads `.cm-content`; no edit-source control; cursor at 0:0 | ✅ |
+| 5 | Typing in an empty Live Preview note | text lands in the note, on a line below the header | ✅ |
+| 6 | Front matter | widget below the properties, above the first body line | ✅ |
+| 7 | Raw Source mode | no header | ✅ |
+| 8 | A note with a token keeps its own header | token header only (reading view + Live Preview), no `.jf-header-auto` | ✅ |
+| 9 | A note with a `journal-header` code block keeps its own header | block header only, no `.jf-header-auto` | ✅ |
+| 10 | Typing a token / a block in Live Preview hands over, removing it hands back | automatic ↔ token widget swap | ✅ |
+| 11 | Reading view follows a token written to / removed from the file | automatic ↔ token header swap, never two | ✅ |
+| 12 | Header survives scrolling far away | `.mod-header` leaves the DOM (precondition), file changes, header back on return, still one | ✅ |
+| 13 | Non-entries get none | date-named note outside a journal folder, `journal-folder.md`, ordinary note — reading view + Live Preview | ✅ |
+| 14 | Folder gains / loses journal status | creating `journal-folder.md` shows the header, deleting it removes it | ✅ |
+| 15 | *Show header automatically* off | none in reading view / Live Preview; token and block notes still render; back on restores | ✅ |
+| 16 | Hover previews | none at `note`, present at `hover`; embeds still none at `hover` | ✅ |
+| 17 | Embeds | at `everywhere`: whole-note embed has one, heading embed none, token-note embed uses its token | ✅ |
+| 18 | Settings tab | both rows present; dropdown + toggle persist; surfaces row hidden while off | ✅ |
+| — | PDF export (`print` surface) — needs the native save dialog; verified by hand, slot rules unit-tested | | ⬜ |
+| — | Hover preview / embed of an *empty* note gets no header (documented limitation — no post-processor call) | | ⬜ |
+
 ### Calendar (in-note) — `calendar.spec.mjs`
 | # | Scenario | Assertion | Status |
 |---|----------|-----------|--------|
@@ -134,6 +158,8 @@ in `specs/` and is wired in `specs/index.mjs`.
 | 2 | Non-journal note not seeded | no template content | ✅ |
 | 3 | Disabled → empty | no template content | ✅ |
 | 4 | Per-tier template selection | daily note uses daily-tier body | ✅ |
+| 5 | No template files, automatic headers on | new note stays empty | ✅ |
+| 6 | No template files, automatic headers off | new note gets the `{journal-header}` token | ✅ |
 
 ### Settings tab — rendering — `settings.spec.mjs`
 | # | Scenario | Assertion | Status |

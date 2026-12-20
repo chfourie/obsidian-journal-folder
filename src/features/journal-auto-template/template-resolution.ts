@@ -25,7 +25,7 @@ import {
   templateCandidatePaths,
 } from '../../data-access'
 import {
-  DEFAULT_AUTO_TEMPLATE,
+  builtInAutoTemplate,
   isTruthySetting,
   stripFrontMatter,
 } from './auto-template-content'
@@ -55,7 +55,8 @@ export function isTemplateableNote(
 // Resolves the template body that would seed `file`, following the documented
 // precedence (override files → legacy `journal-folder.md` body → global files →
 // built-in default). Returns null when `file` isn't a templateable journal
-// note. Shared by the auto-template create listener and the sidebar's
+// note, and an empty string when nothing provides a template and the header
+// renders automatically. Shared by the auto-template create listener and the sidebar's
 // *Re-populate from template* action so both resolve identically.
 //
 // `settings` must be the per-folder-resolved settings for `file`.
@@ -89,6 +90,6 @@ export async function resolveNoteTemplate(
   const globalContents = await Promise.all(globalPaths.map(readIfExists))
   return firstNonEmptyTemplate(
     [...overrideContents, body, ...globalContents],
-    DEFAULT_AUTO_TEMPLATE
+    builtInAutoTemplate(settings)
   )
 }

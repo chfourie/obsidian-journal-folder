@@ -114,6 +114,30 @@ export const suite = {
       },
     ],
     [
+      'with no template files, a new note stays empty while the header shows automatically',
+      async (ctx) => {
+        await ctx.applySettings({ automaticHeader: true })
+        const path = 'Journal/2026-06-14.md'
+        ctx.step('Create a daily note with no template files and automatic headers on.')
+        await ctx.createNoteViaApp(path, '')
+        await ctx.sleep(600)
+        ctx.assert.eq(ctx.readNote(path), '', 'built-in default adds nothing to the note')
+      },
+    ],
+    [
+      'with no template files and automatic headers off, a new note gets the header token',
+      async (ctx) => {
+        await ctx.applySettings({ automaticHeader: false })
+        const path = 'Journal/2026-06-14.md'
+        ctx.step('Turn automatic headers off and create a daily note with no template files.')
+        await ctx.createNoteViaApp(path, '')
+        ctx.assert.ok(
+          await ctx.waitFor(() => ctx.readNote(path).includes('{journal-header}')),
+          'built-in default seeds the header token'
+        )
+      },
+    ],
+    [
       'a non-journal note is not seeded',
       async (ctx) => {
         await writeTemplate(ctx, `${GLOBAL_DIR}/daily-template.md`, '## Daily log\n')

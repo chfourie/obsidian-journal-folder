@@ -18,6 +18,8 @@
   "useFolderNameAsDefaultTitle": false,
   "defaultCalendarVisibleDesktop": true,
   "defaultCalendarVisibleMobile": true,
+  "automaticHeader": true,
+  "automaticHeaderSurfaces": "note",
   "quartersEnabled": false,
   "autoTemplateEnabled": true,
   "templateFolder": "Templates/journal-folder",

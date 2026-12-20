@@ -55,6 +55,17 @@ describe('createFenceTracker', () => {
     expect(track(['```js', 'const x = 1', '```'])).toEqual([true, true, true])
   })
 
+  it('reports the info string of the fence a line opens, and of no other line', () => {
+    const tracker = createFenceTracker()
+    const opened = ['text', '```journal-header', 'body', '```', '~~~ js run', '~~~', '```'].map(
+      (line) => {
+        tracker.next(line)
+        return tracker.openedInfo
+      }
+    )
+    expect(opened).toEqual([null, 'journal-header', null, null, 'js run', null, ''])
+  })
+
   it('does not close on a mismatched delimiter character', () => {
     expect(track(['~~~', '```', '- [ ] fake', '```', '~~~'])).toEqual([
       true,

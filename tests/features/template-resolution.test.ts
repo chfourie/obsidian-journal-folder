@@ -4,7 +4,7 @@ import {
   isTemplateableNote,
   resolveNoteTemplate,
 } from '../../src/features/journal-auto-template'
-import { DEFAULT_AUTO_TEMPLATE } from '../../src/features/journal-auto-template/auto-template-content'
+import { HEADER_TOKEN_TEMPLATE } from '../../src/features/journal-auto-template/auto-template-content'
 import {
   DEFAULT_SETTINGS,
   type JournalFolderSettings,
@@ -107,7 +107,16 @@ describe('resolveNoteTemplate', () => {
 
     const app2 = new App()
     const bare = journalNote(app2, '2026-05-07')
-    expect(await resolveNoteTemplate(app2, bare, settings())).toBe(DEFAULT_AUTO_TEMPLATE)
+    expect(
+      await resolveNoteTemplate(app2, bare, settings({ automaticHeader: false }))
+    ).toBe(HEADER_TOKEN_TEMPLATE)
+  })
+
+  it('has an empty built-in default while the header renders automatically', async () => {
+    const bare = journalNote(app, '2026-05-07')
+    expect(
+      await resolveNoteTemplate(app, bare, settings({ automaticHeader: true }))
+    ).toBe('')
   })
 
   it('returns null for a non-journal note', async () => {

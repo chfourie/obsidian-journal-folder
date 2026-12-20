@@ -152,6 +152,8 @@ describe('FolderSettingsResolver', () => {
             'hide-journal-folder-notes': false,
             'edit-mode-indicator': true,
             'sidebar-mode': 'static',
+            'automatic-header': false,
+            'automatic-header-surfaces': 'everywhere',
             // Signifiers / categories are global-only too — a folder must
             // not be able to redefine them.
             signifiers: [],
@@ -177,6 +179,10 @@ describe('FolderSettingsResolver', () => {
         DEFAULT_SETTINGS.editModeIndicator
       )
       expect(resolved.sidebarMode).toBe(DEFAULT_SETTINGS.sidebarMode)
+      expect(resolved.automaticHeader).toBe(DEFAULT_SETTINGS.automaticHeader)
+      expect(resolved.automaticHeaderSurfaces).toBe(
+        DEFAULT_SETTINGS.automaticHeaderSurfaces
+      )
       expect(resolved.signifiers).toBe(DEFAULT_SETTINGS.signifiers)
       expect(resolved.taskCategories).toBe(DEFAULT_SETTINGS.taskCategories)
       expect(resolved.signifierHideTagInReadingView).toBe(

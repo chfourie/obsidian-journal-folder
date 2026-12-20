@@ -21,7 +21,9 @@ import type { EditorView } from '@codemirror/view'
 import {
   buildTemplatePreviewNote,
   findJournalFolderPaths,
+  FOLDER_CONFIG_FILENAME,
   isJournalFileBasename,
+  isJournalFolder,
   type JournalFolderSettings,
   JournalNote,
   journalNoteFactoryWithSettings,
@@ -32,6 +34,14 @@ import {
 import { isTruthySetting } from '../journal-auto-template/auto-template-content'
 import { ErrorMessage } from 'src/ui'
 import JournalHeader from './JournalHeader.svelte'
+import {
+  AutomaticHeaderRegistry,
+  automaticHeaderShowsOn,
+  classifyRenderedSurface,
+  type RenderedHeaderSurface,
+  type SurfaceContent,
+} from './automatic-header'
+import { hasExplicitHeader, mentionsHeader } from './header-token'
 import {
   buildJournalHeaderInfo,
   type JournalHeaderInfo,
@@ -46,9 +56,11 @@ import { replaceHeaderTokens } from './process-header-tokens'
 import { resolveDefaultCalendarVisible } from './resolve-default-calendar-visible'
 import {
   Keymap,
+  type MarkdownPostProcessorContext,
   MarkdownRenderChild,
   MarkdownView,
   Platform,
+  type TAbstractFile,
   TFile,
   TFolder,
   type Plugin,
@@ -62,7 +74,24 @@ const NOTHING_MOUNTED: Teardown = () => {}
 // part of the public typings).
 type EditorWithCm = { cm?: EditorView }
 
+// The element a render pass draws into — the sizer of a reading view, embed
+// or page preview; the page container of a PDF export. Present on every
+// context Obsidian builds, though absent from the public typings.
+type RenderContext = MarkdownPostProcessorContext & {
+  containerEl?: HTMLElement
+}
+
+const PREVIEW_SIZER = '.markdown-preview-sizer'
+
 export class JournalHeaderFeature extends PluginFeature {
+  // Bumped whenever every automatic header must be redrawn.
+  private automaticHeaderGeneration = 0
+
+  private readonly automaticHeaders = new AutomaticHeaderRegistry({
+    headerKey: (content) => this.automaticHeaderKey(content),
+    mount: (host, path) => this.mountHeader(host, path),
+  })
+
   constructor(plugin: Plugin) {
     super(plugin)
   }
@@ -87,7 +116,17 @@ export class JournalHeaderFeature extends PluginFeature {
     // view swaps the token's paragraph line for a header host here; Live
     // Preview renders it through the editor extension below.
     this.plugin.registerMarkdownPostProcessor((el, ctx) => {
-      for (const host of replaceHeaderTokens(el)) {
+      const container = (ctx as RenderContext).containerEl
+      const surface = container ? classifyRenderedSurface(container) : null
+      // Everywhere but in a PDF export `el` is one section of the note; the
+      // export renders the whole note into `el`, a wrapper per block.
+      const sections =
+        surface === 'print' && el === container
+          ? Array.from(el.children).filter((child): child is HTMLElement =>
+              child.instanceOf(HTMLElement)
+            )
+          : [el]
+      for (const host of sections.flatMap(replaceHeaderTokens)) {
         ctx.addChild(
           new TeardownRenderChild(
             host,
@@ -95,6 +134,8 @@ export class JournalHeaderFeature extends PluginFeature {
           )
         )
       }
+      if (!container || surface === null) return
+      return this.showAutomaticHeaderWhereRendered(el, ctx, container, surface)
     })
 
     this.plugin.registerEditorExtension(
@@ -102,24 +143,145 @@ export class JournalHeaderFeature extends PluginFeature {
         render: (host, file) => this.mountLivePreviewHeader(host, file),
         rendersIn: (file) =>
           this.resolveHeaderNote(file, this.getSettings(file)) !== null,
+        automaticIn: (file) =>
+          this.globalSettings.automaticHeader &&
+          this.isAutomaticHeaderNote(file),
       })
     )
 
-    // A renamed note is another period's entry; the editor hears nothing of
-    // the rename by itself.
+    const { workspace, vault, metadataCache } = this.plugin.app
+    const syncNoteHeaders = () => this.syncNoteHeaders()
+    workspace.onLayoutReady(syncNoteHeaders)
+    this.plugin.registerEvent(workspace.on('layout-change', syncNoteHeaders))
+    this.plugin.registerEvent(workspace.on('file-open', syncNoteHeaders))
     this.plugin.registerEvent(
-      this.plugin.app.vault.on('rename', () => this.refreshLivePreviewHeaders())
+      workspace.on('active-leaf-change', syncNoteHeaders)
     )
+    this.plugin.registerEvent(
+      metadataCache.on('changed', (file, text) =>
+        this.automaticHeaders.updateText(file.path, text)
+      )
+    )
+
+    // A renamed note is another period's entry, and a renamed neighbour
+    // changes what a header links to; neither the editor nor a rendered
+    // header hears of the rename by itself.
+    this.plugin.registerEvent(
+      vault.on('rename', (_file, oldPath) => {
+        this.automaticHeaders.forgetPath(oldPath)
+        this.redrawHeaders()
+      })
+    )
+
+    // A folder becomes a journal folder — or stops being one — with its
+    // config note, taking the automatic headers of its notes along.
+    const onConfigNoteChange = (file: TAbstractFile) => {
+      if (file.name === FOLDER_CONFIG_FILENAME && workspace.layoutReady) {
+        this.redrawHeaders()
+      }
+    }
+    this.plugin.registerEvent(vault.on('create', onConfigNoteChange))
+    this.plugin.registerEvent(vault.on('delete', onConfigNoteChange))
+  }
+
+  unload(): void {
+    this.automaticHeaders.clear()
   }
 
   useSettings(settings: JournalFolderSettings): void {
     const previous = this.globalSettings
     super.useSettings(settings)
-    // Reading views are re-rendered by the signifiers feature's sweep; the
-    // token headers drawn by the editor extension need their own nudge.
-    if (readingViewRenderAffected(previous, settings)) {
-      this.refreshLivePreviewHeaders()
+    // Reading views are re-rendered by the signifiers feature's sweep, which
+    // reaches neither the headers drawn by the editor extension nor the
+    // automatic ones, which sit outside the rendered sections.
+    if (readingViewRenderAffected(previous, settings)) this.redrawHeaders()
+  }
+
+  private redrawHeaders(): void {
+    this.automaticHeaderGeneration++
+    this.refreshLivePreviewHeaders()
+    this.automaticHeaders.refresh()
+    this.syncNoteHeaders()
+  }
+
+  // True for a note that shows the header with no token or block in its
+  // text: a journal entry by name, in a folder marked as a journal folder.
+  private isAutomaticHeaderNote(file: TFile): boolean {
+    const folder = file.parent
+    if (file.extension !== 'md' || folder === null || folder.isRoot()) {
+      return false
     }
+    if (!isJournalFolder(this.plugin.app, folder.path)) return false
+    return isJournalFileBasename(
+      file.basename,
+      isTruthySetting(this.getSettings(file).quartersEnabled)
+    )
+  }
+
+  private automaticHeaderKey(content: SurfaceContent): string | null {
+    const { automaticHeader, automaticHeaderSurfaces } = this.globalSettings
+    if (!automaticHeader) return null
+    if (!automaticHeaderShowsOn(automaticHeaderSurfaces, content.kind)) {
+      return null
+    }
+    const file = this.plugin.app.vault.getAbstractFileByPath(content.path)
+    if (!(file instanceof TFile) || !this.isAutomaticHeaderNote(file)) {
+      return null
+    }
+    if (
+      mentionsHeader(content.text) &&
+      hasExplicitHeader(content.text.split(/\r?\n/))
+    ) {
+      return null
+    }
+    return `${content.path}#${this.automaticHeaderGeneration}`
+  }
+
+  // The note's own tab: its reading view keeps one automatic header in step
+  // with the file it shows. (Its Live Preview is the editor extension's.)
+  private syncNoteHeaders(): void {
+    this.plugin.app.workspace.iterateAllLeaves((leaf) => {
+      const view = leaf.view
+      if (!(view instanceof MarkdownView)) return
+      const sizer = view.previewMode.containerEl.querySelector(PREVIEW_SIZER)
+      if (!sizer?.instanceOf(HTMLElement)) return
+      // The reading view leaves the document while the note is being edited.
+      if (view.file === null || !sizer.isConnected) {
+        this.automaticHeaders.forget(sizer)
+        return
+      }
+      this.automaticHeaders.show(sizer, {
+        kind: 'note',
+        path: view.file.path,
+        text: view.getViewData(),
+      })
+    })
+  }
+
+  // Everywhere else a note is rendered — an embed, a page preview, a PDF
+  // export — is found as Obsidian renders into it.
+  private showAutomaticHeaderWhereRendered(
+    el: HTMLElement,
+    ctx: MarkdownPostProcessorContext,
+    container: HTMLElement,
+    kind: RenderedHeaderSurface
+  ): Promise<void> | void {
+    const show = (text: string) =>
+      this.automaticHeaders.show(container, {
+        kind,
+        path: ctx.sourcePath,
+        text,
+      })
+    // A section-by-section render knows the text it is drawing; a PDF export
+    // renders the whole note in one pass and does not.
+    const text = ctx.getSectionInfo(el)?.text
+    if (kind !== 'print') {
+      if (text !== undefined) show(text)
+      return
+    }
+    const file = this.plugin.app.vault.getAbstractFileByPath(ctx.sourcePath)
+    if (!(file instanceof TFile)) return
+    return this.plugin.app.vault.cachedRead(file).then(show)
   }
 
   private refreshLivePreviewHeaders(): void {

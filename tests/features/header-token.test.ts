@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
   findHeaderTokenLines,
+  frontMatterEndLine,
+  hasExplicitHeader,
   headerTokenCursorRedirect,
   headerTokenEditPosition,
   headerTokenSourceShowing,
   headerTokenStepInPosition,
   HEADER_TOKEN,
   isHeaderTokenLine,
+  mentionsHeader,
 } from '../../src/features/journal-header/header-token'
 
 describe('isHeaderTokenLine', () => {
@@ -221,5 +224,96 @@ describe('headerTokenCursorRedirect', () => {
     }
     expect(settle(0, null)).toBe(34)
     expect(settle(33, 34)).toBe(34)
+  })
+})
+
+describe('mentionsHeader', () => {
+  it('is true for anything that could be a token or a header block', () => {
+    expect(mentionsHeader('{journal-header}')).toBe(true)
+    expect(mentionsHeader('```Journal-Header')).toBe(true)
+    expect(mentionsHeader('some text\n{ journal-header }\n')).toBe(true)
+  })
+
+  it('is false for text that names neither', () => {
+    expect(mentionsHeader('')).toBe(false)
+    expect(mentionsHeader('- [ ] a journal entry with a header')).toBe(false)
+  })
+})
+
+describe('hasExplicitHeader', () => {
+  it('is false for a note without a token or a header block', () => {
+    expect(hasExplicitHeader([])).toBe(false)
+    expect(hasExplicitHeader(['# Title', '', '- item'])).toBe(false)
+    expect(hasExplicitHeader(['See {journal-header} inline'])).toBe(false)
+  })
+
+  it('finds a token line anywhere in the body', () => {
+    expect(hasExplicitHeader(['{journal-header}'])).toBe(true)
+    expect(hasExplicitHeader(['intro', '', '{ Journal-Header }', 'more'])).toBe(true)
+    expect(hasExplicitHeader(['---', 'a: 1', '---', '{journal-header}'])).toBe(true)
+  })
+
+  it('finds a journal-header code block, with or without embedded config', () => {
+    expect(hasExplicitHeader(['```journal-header', '```'])).toBe(true)
+    expect(hasExplicitHeader(['intro', '~~~journal-header', 'title: X', '~~~'])).toBe(true)
+    expect(hasExplicitHeader(['``` journal-header', '```'])).toBe(true)
+    expect(hasExplicitHeader(['- item', '  ```journal-header', '  ```'])).toBe(true)
+  })
+
+  it('ignores a token or a header block shown inside another fence', () => {
+    expect(hasExplicitHeader(['```markdown', '{journal-header}', '```'])).toBe(false)
+    expect(
+      hasExplicitHeader(['````markdown', '```journal-header', '```', '````'])
+    ).toBe(false)
+  })
+
+  it('ignores other code blocks that merely mention the header', () => {
+    expect(hasExplicitHeader(['```journal-tasks', 'journal-header', '```'])).toBe(false)
+    expect(hasExplicitHeader(['```journal-headers', '```'])).toBe(false)
+  })
+
+  it('ignores front matter', () => {
+    expect(hasExplicitHeader(['---', '{journal-header}', '---', 'body'])).toBe(false)
+    expect(hasExplicitHeader(['---', 'note: journal-header', '---'])).toBe(false)
+  })
+
+  it('reads on past a first-line rule that never closes as front matter', () => {
+    expect(hasExplicitHeader(['---', '{journal-header}', 'body'])).toBe(true)
+    expect(hasExplicitHeader(['---', '```journal-header', '```'])).toBe(true)
+    expect(hasExplicitHeader(['---', 'just text'])).toBe(false)
+  })
+
+  it('tolerates a carriage return left on a token line', () => {
+    expect(hasExplicitHeader(['intro\r', '{journal-header}\r', ''])).toBe(true)
+  })
+})
+
+describe('frontMatterEndLine', () => {
+  it('is null for a note without front matter', () => {
+    expect(frontMatterEndLine([])).toBeNull()
+    expect(frontMatterEndLine([''])).toBeNull()
+    expect(frontMatterEndLine(['body', '---', 'more', '---'])).toBeNull()
+  })
+
+  it('gives the index of the closing fence', () => {
+    expect(frontMatterEndLine(['---', '---', 'body'])).toBe(1)
+    expect(frontMatterEndLine(['---', 'a: 1', 'b: 2', '---'])).toBe(3)
+    expect(frontMatterEndLine(['---', 'a: 1', '---  ', 'body', '---'])).toBe(2)
+  })
+
+  it('is null when the front matter never closes', () => {
+    expect(frontMatterEndLine(['---', 'a: 1', 'body'])).toBeNull()
+  })
+
+  it('stops reading at the first line of a note without front matter', () => {
+    let read = 0
+    function* lines() {
+      for (const line of ['body', 'more', 'still more']) {
+        read++
+        yield line
+      }
+    }
+    expect(frontMatterEndLine(lines())).toBeNull()
+    expect(read).toBe(1)
   })
 })

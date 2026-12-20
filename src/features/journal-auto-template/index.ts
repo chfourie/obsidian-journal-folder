@@ -20,7 +20,8 @@ export { JournalAutoTemplateFeature } from './journal-auto-template-feature'
 export {
   stripFrontMatter,
   isTruthySetting,
-  DEFAULT_AUTO_TEMPLATE,
+  builtInAutoTemplate,
+  HEADER_TOKEN_TEMPLATE,
 } from './auto-template-content'
 export {
   collectMigrationWrites,

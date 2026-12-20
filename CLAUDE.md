@@ -29,7 +29,7 @@ Adding a feature = subclass `PluginFeature` and `addFeature(...)` it.
 | Feature | Role | Detail |
 | --- | --- | --- |
 | `JournalFolderSettingsFeature` | Owns + persists global settings, settings tab, propagation, global body-class side-effects (`applyStartOfWeek`, hide-config-notes, edit-mode indicator) | [settings-resolution.md](docs/settings-resolution.md) |
-| `JournalHeaderFeature` | `{journal-header}` token (default; stays rendered in Live Preview) or `journal-header` code block → in-note header + calendar | [header-ui.md](docs/header-ui.md), [calendar.md](docs/calendar.md) |
+| `JournalHeaderFeature` | In-note header + calendar: shown **automatically** on journal notes (`automaticHeader`, global, on by default — the preferred form; no token or block is required), or where an optional `{journal-header}` token / `journal-header` code block asks for it — an explicit one always wins | [header-ui.md](docs/header-ui.md), [calendar.md](docs/calendar.md) |
 | `JournalTasksFeature` | `journal-tasks` code block + the shared `TaskCache`; task models, migration, status picker | [tasks-design.md](docs/tasks-design.md) |
 | `JournalSignifiersFeature` | Tag → icon rendering in reading view + live preview; measured left-margin gutter | [signifiers.md](docs/signifiers.md) |
 | `JournalAutoTemplateFeature` | Seeds new journal notes from template notes on vault `create` | [auto-template.md](docs/auto-template.md) |

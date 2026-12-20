@@ -1,12 +1,16 @@
 # Header UI rendering (Svelte 5)
 
-`JournalHeaderFeature.load` registers three entry points that all end in the same `mountHeader(el, sourcePath, embeddedConfig)`:
+`JournalHeaderFeature.load` registers five entry points that all end in the same `mountHeader(el, sourcePath, embeddedConfig)`:
 
 | Form | Surface | Registered as |
 | --- | --- | --- |
-| `{journal-header}` token (the default) | Reading view | markdown post-processor → `replaceHeaderTokens` |
-| `{journal-header}` token | Live Preview | editor extension → `headerTokenLivePreviewExtension` |
-| `journal-header` code block (original form, still supported) | Both | code-block processor |
+| *Nothing in the note* — the [automatic header](#the-automatic-header) (the default and the preferred form since 3.8.0) | Reading view, hover previews, embeds, PDF export | workspace events + markdown post-processor → `AutomaticHeaderRegistry` |
+| *Nothing in the note* | Live Preview | editor extension → `headerTokenLivePreviewExtension`, as a text-less block widget |
+| `{journal-header}` token (optional: explicit placement) | Reading view | markdown post-processor → `replaceHeaderTokens` |
+| `{journal-header}` token | Live Preview | the same editor extension |
+| `journal-header` code block (original form, still supported; the only one with embedded config) | Both | code-block processor |
+
+A token or a code block is **never required** for a header to show. An explicit one always wins over the automatic header for its note, and user-facing docs and copy should present it as the exception, not the way to get a header.
 
 `mountHeader`, for each occurrence:
 
@@ -41,6 +45,50 @@ In a note the header renders nothing in (neither journal nor template note) the 
 - **Styling.** The host mirrors what Obsidian gives its own rendered blocks (`.cm-embed-block`): `white-space` / `overflow-wrap` / `word-break` reset to normal — without it the editor's break-anywhere line wrapping splits two-digit calendar days — plus the native `markdown-rendered` class for theme typography, and `display: flow-root` so the header's margins stay inside the box CodeMirror measures. Inside the widget the header drops its `position: sticky` / huge `z-index` so the edit-source control stays clickable; in a template preview the control shifts down, clear of the TEMPLATE ribbon (`jf-header-token-template`).
 
 The code block is left to Obsidian's native Live Preview handling: it still shows its source while the cursor is inside the fence.
+
+## The automatic header
+
+With `automaticHeader` on (the default; global-only), a note shows the header with nothing in its text. Three rules decide it, all in `JournalHeaderFeature.automaticHeaderKey` / `isAutomaticHeaderNote`:
+
+1. **The note qualifies** — a `.md` file whose parent is a journal folder (`isJournalFolder`, never the vault root) and whose basename passes `isJournalFileBasename` under the folder's resolved `quartersEnabled`. Template notes never qualify: the automatic header is for entries.
+2. **The note asks for no header itself** — `hasExplicitHeader(lines)` (`header-token.ts`) is false. It is true for a token line or a fence whose first info word is `journal-header`, outside front matter and outside other fences; a cheap `mentionsHeader(text)` substring check runs first so ordinary notes are never line-scanned. An explicit header always wins, wherever it sits.
+3. **The surface is allowed** — `automaticHeaderShowsOn(automaticHeaderSurfaces, surface)`: `'note'` always, `'hover'` from the `hover` level, `'embed'` and `'print'` only at `everywhere`.
+
+### Reading view and the other rendered surfaces
+
+`automatic-header.ts` holds the DOM half, pure and jsdom-tested: `classifyRenderedSurface`, `automaticHeaderSlot`, and `AutomaticHeaderRegistry`.
+
+**Where it mounts.** Inside the preview's own header section — `.markdown-preview-sizer > .mod-header`, after the inline title and the properties. Nowhere else survives: `.mod-header` is itself one of Obsidian's *virtualised sections*, and on every scroll/render pass the renderer calls `sizer.setChildrenInPlace([...sections in range])`, which **removes any foreign child of the sizer**. Two consequences the registry handles:
+
+- The header section is **detached while scrolled far out of view** and re-attached (same element) on the way back. A mounted header is therefore kept as long as its host still sits in the slot parent it was mounted into, connected or not — testing `host.isConnected` would unmount and remount on every long scroll.
+- A header can fall due while the slot is away (the file changes while the reader is at the bottom; or the view was switched to source mode right after opening, leaving the preview sizer empty). The registry then watches the container's child list with a `MutationObserver` and mounts when a `.mod-header` shows up. The observer comes from the container's own window (`ownerDocument.defaultView`) for popout support.
+
+**Who discovers a surface.**
+
+| Surface | Discovered by | Text comes from |
+| --- | --- | --- |
+| The note's own tab (`'note'`) | `syncNoteHeaders()` on `layout-change`, `file-open`, `active-leaf-change` and once on layout-ready — it walks every `MarkdownView` and hands the registry its preview sizer | `view.getViewData()` (the live buffer, so an unsaved token counts) |
+| Hover preview, embed | the markdown post-processor: `ctx.containerEl` (undocumented, typed locally as `RenderContext`) is that surface's `.markdown-preview-sizer`; `classifyRenderedSurface` reads it as `hover` (the `.markdown-embed` sits in a `.hover-popover`) or `embed` | `ctx.getSectionInfo(el).text` — the whole file |
+| PDF export (`'print'`) | the same post-processor, called **once** with `el === ctx.containerEl`, a `.markdown-preview-view` directly under `.print` | `vault.cachedRead` (`getSectionInfo` is null there); the promise is returned so the export waits for it |
+
+Things that follow from this:
+
+- A post-processor only runs when a section renders, so a hover preview or embed of a **completely empty** note is never discovered and gets no automatic header. Documented as a limitation in the README; an explicit token is the answer. The note's own tab does not have the problem — it is found through the workspace events.
+- An embed of a heading or block (`src` carries a `#`) is not a note surface and gets none. Canvas cards, `MarkdownRenderer.render` fragments and anything else `classifyRenderedSurface` cannot place return `null`.
+- In PDF export there is no `.mod-header`; the slot is the top of the page container, after the file-name `<h1>` when Obsidian printed one. That single whole-document call is also why the processor runs `replaceHeaderTokens` over each child wrapper there — handed the container itself it would find no top-level paragraphs, and an explicit token would print as text.
+
+**Keeping it current.** The registry keys each mount as `path#generation` and re-evaluates on: `metadataCache 'changed'` (`updateText(path, text)` — fires for every surface showing that file, with the new text, including a file emptied on disk), a rename (`forgetPath(oldPath)` + redraw), a `journal-folder.md` created or deleted (a folder gains or loses journal status → redraw), and any settings change that passes `readingViewRenderAffected` (`redrawHeaders()` bumps the generation). Containers that left the DOM are swept on the next `show` / `updateText` / `refresh`; `unload` clears everything.
+
+**Clicks** need nothing extra here: `.mod-header` is inside the rendered-markdown container, so Obsidian's own `a.internal-link` handling covers the chips.
+
+### Live Preview
+
+The same `StateField` as the token. When the file qualifies (`automaticIn(file)`, cached per file like `rendersIn`) and the document has no explicit header (`scanHeaderSource` → `explicit`), it emits one `Decoration.widget({ block: true, side })` — a widget with **no text behind it**, unlike the token's `Decoration.replace`:
+
+- No front matter → position `0`, side `-1`: above the first line. The cursor at 0 belongs to the line, so typing in an empty note lands under the header and no cursor carrying is needed.
+- Front matter → the start of the first body line, side `-1` (so it renders below the properties widget); front matter with nothing after it → the end of the document, side `1`.
+
+`AutomaticHeaderWidget` shares the token widget's base (`eq` by key, DOM-keyed teardown, `ignoreEvent`) but has no edit-source control — there is no source. Its host is `.jf-header-auto.jf-header-auto-live`, styled by the same rules as `.jf-header-token-live`. Typing a token or a `journal-header` fence flips `explicit` in the same transaction, so the automatic widget goes as the explicit one arrives; a half-typed token changes nothing. Source mode emits nothing, as for the token.
 
 ## Primary row and the More popover
 
