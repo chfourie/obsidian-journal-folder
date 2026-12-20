@@ -1,6 +1,6 @@
 # Journal Folder
 
-An Obsidian community plugin that turns *any* folder in your vault into a journal. Drop a note named `2026-05-04.md` (or `2026-W19.md`, `2026-05.md`, `2026.md`) into a folder, add a one-line code block at the top, and the plugin renders a navigable header, an inline calendar picker, and a sidebar with everything in reach.
+An Obsidian community plugin that turns *any* folder in your vault into a journal. Drop a note named `2026-05-04.md` (or `2026-W19.md`, `2026-05.md`, `2026.md`) into a folder, put `{journal-header}` on its first line, and the plugin renders a navigable header, an inline calendar picker, and a sidebar with everything in reach.
 
 You can run as many independent journals as you like in the same vault. A folder per project, a folder for personal notes, a folder per client — each gets its own settings, its own sequence of notes, and its own header.
 
@@ -12,7 +12,7 @@ You can run as many independent journals as you like in the same vault. A folder
 - **A calendar picker** that mirrors your whole journal — existing / missing / today / current-note states, fold-out month grid, configurable defaults per platform. [Read more →](#the-calendar-picker)
 - **A plugin menu** — one ribbon icon (and the *Open Journal Folder menu* command) opens a quick-action menu: open either sidebar, switch between light and dark mode, or initialise a new journal folder. [Read more →](#the-plugin-menu)
 - **A sidebar tab** with folder picker, calendar, and one-click access to every journal-folder action — *Switch to default*, *Set as default*, *Edit folder configuration*, *Initialise a new journal folder*. [Read more →](#sidebar-tab)
-- **Auto-fill new journal notes** from note-based templates (one per tier, with per-folder overrides), so you don't need Templater just to inject the `journal-header` block. [Read more →](#auto-fill-new-journal-notes)
+- **Auto-fill new journal notes** from note-based templates (one per tier, with per-folder overrides), so you don't need Templater just to inject the `{journal-header}` token. [Read more →](#auto-fill-new-journal-notes)
 - **Quarterly notes** as an opt-in fifth tier between yearly and monthly. [Read more →](#quarterly-notes-opt-in)
 - **Tasks** — surface Markdown tasks from journal notes in the sidebar panel or in any note via a `journal-tasks` code block, with user-defined task flows, a scope picker (anchor × range + folder) for choosing exactly which tasks appear, tag-driven **task categories** (optionally range-capped so day-local chores stay out of wider rollups), and bullet-journal **task migration** that rolls unfinished tasks between notes with a reference trail. [Read more →](#tasks)
 - **Signifiers** — bind an icon to a tag (BUJO-style) and it appears in the left margin wherever the tag does, so you can scan a note at a glance. [Read more →](#signifiers)
@@ -24,7 +24,7 @@ You can run as many independent journals as you like in the same vault. A folder
 Most journaling plugins assume one global daily-notes folder. *Journal Folder* assumes nothing about *where* journals live or *how many* you keep. Conventions that hold:
 
 - A note's basename is its date. Filename formats are fixed; everything else (title, link labels, calendar visibility, folder title) is configurable.
-- Settings cascade from global → folder → embedded. Per-folder overrides live in `journal-folder.md`; per-header overrides live inside the code block.
+- Settings cascade from global → folder → embedded. Per-folder overrides live in `journal-folder.md`; per-header overrides live inside a `journal-header` code block (the one case where the code block is still the right form — everywhere else use the `{journal-header}` token).
 - The plugin only acts on files matching the date conventions, so the rest of the folder's contents are ignored.
 
 The vault root is **not** supported as a journal folder — Obsidian's link resolution behaves differently there.
@@ -59,7 +59,7 @@ Copy `main.js`, `manifest.json`, and `styles.css` into `<vault>/.obsidian/plugin
 
 1. Pick a folder in your vault for your journal (e.g. `Personal`, `Project — Atlas`, …). The vault root isn't supported — make it a real folder.
 2. Click the **Journal Folder** ribbon icon (left edge of the workspace) and choose **Initialise a new journal folder** from the menu. Pick your folder.
-3. The plugin creates a `journal-folder.md` in that folder. Click any cell on the calendar to create your first daily/weekly/monthly note — it gets the `journal-header` block automatically if you've turned on *Auto-fill new journal notes*.
+3. The plugin creates a `journal-folder.md` in that folder. Click any cell on the calendar to create your first daily/weekly/monthly note — it gets the `{journal-header}` token automatically if you've turned on *Auto-fill new journal notes*.
 4. Open the new note. You should see the rendered header at the top.
 
 Once you have one journal folder, repeat the *Initialise* step for any other folder you want as a journal — each can have its own settings.
@@ -68,7 +68,7 @@ Once you have one journal folder, repeat the *Initialise* step for any other fol
 
 - **Themes that style task checkboxes** (Minimal, Things, AnuPpuccin, Border, …) coexist via a flow's *Theme checkbox* rendering mode. [Read more →](#using-with-a-theme-that-styles-tasks)
 - **The Obsidian Tasks plugin** shares the same checkbox alphabet; keep `task-interaction-scope` on `lists` so both plugins stay out of each other's way. [Read more →](#using-with-the-obsidian-tasks-plugin)
-- **Templater** with *Folder Templates* is the cleanest way to inject the `journal-header` block automatically if you'd rather not use the plugin's built-in auto-template.
+- **Templater** with *Folder Templates* is the cleanest way to inject the `{journal-header}` token automatically if you'd rather not use the plugin's built-in auto-template.
 
 ## Configuration
 
@@ -108,15 +108,51 @@ User guide (everything below is in this page):
 
 ## The journal header
 
-Every journal note gets a header by including a `journal-header` code block at the top:
+Every journal note gets a header from a one-line token — `{journal-header}`, alone on a line, usually the first. This is the **recommended way** to add a header (since 3.7.0); the older `journal-header` code block [still works](#the-journal-header-code-block-still-supported).
+
+```markdown
+{journal-header}
+```
+
+That's it. The plugin renders a header keyed off the note's filename in place of that line. The token is matched case-insensitively and tolerates spaces inside the braces, but it must be the only thing on its line; inside a fenced code block or front matter it stays plain text.
+
+#### In the editor
+
+In **Live Preview** the header stays rendered wherever the cursor goes — it never falls back to its raw text because the cursor happens to be on that line:
+
+- The cursor passes over the header in one step. Arrowing down from the line above lands on the line below, and the other way round; a note that opens with its cursor at the very top starts on the line under the header, so you can just type.
+- To edit the token itself, click the **`</>` edit-source icon** in the header's top-right corner. The token text shows with the cursor inside it; the header renders again as soon as the cursor leaves the token.
+- A selection that spans the header keeps it rendered (and deleting that selection deletes the token with it).
+- A header on the note's last line lets the cursor rest at its end, so **Enter** opens a line below it; **Backspace** there steps into the token's source rather than deleting the header.
+
+**Source mode** shows the raw `{journal-header}` text, as it does for everything else.
+
+![The journal header rendered in Live Preview, with the edit-source icon in its top-right corner](docs/screenshots/header-live-preview.png)
+
+#### The `journal-header` code block (still supported)
+
+Before the token there was a fenced code block, and it keeps working exactly as before — existing notes need no changes:
 
 ````markdown
-%% EDITING %%
 ```journal-header
 ```
 ````
 
-That's it. The plugin replaces the code block with a rendered header keyed off the note's filename. The leading `%% EDITING %%` comment is optional but recommended — without it, opening a note in edit mode lands the cursor on the code block, which causes the rendered header to flicker into source until you click away. With the comment, the cursor lands on the comment line first; reading view drops the comment entirely and renders the header at the very top.
+**Prefer the token** unless you need per-header settings. How the two differ:
+
+| | `{journal-header}` token (recommended) | `journal-header` code block |
+| --- | --- | --- |
+| Source | One line | Two fence lines, usually plus a comment line above |
+| Live Preview, cursor on it | **Stays rendered**; the cursor passes over it | Falls back to raw text while the cursor is inside the fence |
+| Editing its source | Click the `</>` edit-source icon | Move the cursor into the block |
+| Leading `%% … %%` comment line | Not needed | Recommended, to keep the cursor off the fence when a note opens |
+| Per-header `key: value` settings | Not supported | Supported ([embedded settings](#layer-3--embedded-key-value)) |
+| Reading view / Source mode | Rendered header / raw text | Rendered header / raw text |
+| Used by the built-in default template | Yes | No (was the default up to 3.6.1) |
+
+The code block is rendered by Obsidian's own code-block machinery, which is why it shows its source whenever the cursor is inside it — and why notes written for it often start with a hidden comment line such as `%% JOURNAL NOTE %%`, to give the cursor somewhere else to land.
+
+**Switching an existing note over** is a manual edit: replace the comment line and the empty fenced block with a single `{journal-header}` line. There is no need to — both forms render the same header — and a block that carries `key: value` settings should stay a block. Template notes you wrote yourself keep whatever form they use; only the *built-in* default changed.
 
 > [!TIP]
 > Turn on the plugin's own [*Auto-fill new journal notes*](#auto-fill-new-journal-notes) feature to inject this block automatically into new notes — no extra plugins, and it's journal-aware (templates are notes, one per tier, with per-folder overrides). If you'd rather drive templating from elsewhere, the [Templater](https://silentvoid13.github.io/Templater/) plugin or the core *Templates* plugin can do the same job.
@@ -299,7 +335,7 @@ Items:
 
 ## Auto-fill new journal notes
 
-The plugin can seed new journal notes with a template body, so you don't need Templater (or another helper plugin) just to drop a `journal-header` code block at the top of every new note. Templates are **ordinary notes** you author and preview like any other — not text buried in settings.
+The plugin can seed new journal notes with a template body, so you don't need Templater (or another helper plugin) just to drop the `{journal-header}` token at the top of every new note. Templates are **ordinary notes** you author and preview like any other — not text buried in settings.
 
 ### Enabling
 
@@ -334,7 +370,7 @@ The note's whole body — **front matter included** — is copied verbatim into 
 
 ### Editing a template previews it live
 
-Because templates are real notes, opening one that contains a `journal-header` block renders it **as the current period's entry** — header, calendar, and signifiers — so you see exactly what a fresh note will look like. A corner **TEMPLATE** ribbon marks the preview, and all of its navigation links and calendar cells are display-only (they point back at the template itself rather than navigating to real journal notes).
+Because templates are real notes, opening one that contains the `{journal-header}` token (or a `journal-header` code block) renders it **as the current period's entry** — header, calendar, and signifiers — so you see exactly what a fresh note will look like. A corner **TEMPLATE** ribbon marks the preview, and all of its navigation links and calendar cells are display-only (they point back at the template itself rather than navigating to real journal notes).
 
 ![A monthly template note previewed live as the current month, with the TEMPLATE ribbon in the corner](docs/screenshots/template-preview.png)
 
@@ -351,18 +387,14 @@ For a new note the body is resolved in this order, **first non-empty wins**:
 1. **Per-folder override** — `<journalFolder>/<override>/<tier>-template.md`, then `<journalFolder>/<override>/default-template.md`.
 2. **Legacy folder body** — the markdown body of `journal-folder.md` (everything below its front matter). Still honoured for backward compatibility.
 3. **Global template folder** — `<templateFolder>/<tier>-template.md`, then `<templateFolder>/default-template.md`.
-4. **Built-in default** — `%% JOURNAL NOTE %%` followed immediately by an empty `journal-header` code block.
-
-The `%% … %%` line is an Obsidian hidden comment — it doesn't render in reading mode and parks the cursor above the code block when toggling into edit mode. Without it, the cursor lands inside the fence and the block stops rendering until you click out.
+4. **Built-in default** — the `{journal-header}` token on a line of its own.
 
 ### Example: a monthly template
 
 Create `Templates/journal-folder/monthly-template.md`:
 
-````markdown
-%% JOURNAL NOTE %%
-```journal-header
-```
+```markdown
+{journal-header}
 
 ## Theme for the month
 
@@ -371,7 +403,7 @@ Create `Templates/journal-folder/monthly-template.md`:
 -
 
 ## Review
-````
+```
 
 Every new `YYYY-MM` note now starts from this body. To give one journal folder a different monthly template, drop a `monthly-template.md` into that folder's `Templates/` subfolder instead.
 
@@ -379,9 +411,9 @@ Every new `YYYY-MM` note now starts from this body. To give one journal folder a
 
 Earlier releases stored template text in the plugin settings (a *Default template*, an optional *per-tier* mode, and a per-folder `journal-folder.md` body). On first launch after upgrading, that inline text is **migrated automatically** into template notes under your template folder — nothing to do by hand. The old values are left in `data.json` as a backup and the `journal-folder.md` bodies keep working as a legacy source, so existing setups don't break.
 
-### What the `journal-header` code block does elsewhere
+### What the header token does elsewhere
 
-Outside a journal note or a recognised template note, the `journal-header` block is a **no-op** — it renders nothing. So a template body containing the block stays harmless if it's pasted into `journal-folder.md` itself or any other regular note. Errors only show up if the block content is malformed config, not if the surrounding filename doesn't fit a journal pattern.
+Outside a journal note or a recognised template note, the `{journal-header}` token (like the `journal-header` code block) is a **no-op** — reading view renders nothing in its place, and the editor leaves it as plain, editable text. So a template body containing it stays harmless if it's pasted into `journal-folder.md` itself or any other regular note. For the code block, errors only show up if the block content is malformed config, not if the surrounding filename doesn't fit a journal pattern.
 
 ---
 
@@ -402,7 +434,7 @@ Set `quarters-enabled: true` at any of the three layers:
   ---
   ```
 
-- **Per header** inside a single `journal-header` block:
+- **Per header** inside a single `journal-header` code block (the `{journal-header}` token takes no settings):
 
   ````markdown
   ```journal-header
@@ -893,7 +925,7 @@ Settings are resolved in three layers, **last wins**:
 
 1. **Global** — set in *Settings → Community plugins → Journal Folder*. Persists in `.obsidian/plugins/journal-folder/data.json`.
 2. **Folder** — front-matter of a file named `journal-folder.md` in the same folder as the journal note. Subfolders never inherit from a parent folder's `journal-folder.md` — each folder controls its own settings.
-3. **Embedded** — body of the current `journal-header` (or `journal-tasks`) code block, parsed line-by-line as `key: value`. Applies only to that one block.
+3. **Embedded** — body of the current `journal-header` (or `journal-tasks`) code block, parsed line-by-line as `key: value`. Applies only to that one block. The one-line `{journal-header}` token carries no embedded settings.
 
 Setting names are case-insensitive and tolerant of separators. All of the following are equivalent:
 
@@ -981,7 +1013,7 @@ The **body** of `journal-folder.md` (everything below the closing `---`) is the 
 
 ### Layer 3 — embedded `key: value`
 
-Inside the body of any `journal-header` or `journal-tasks` code block, lines of the form `key: value` override the same field for that single block:
+Inside the body of any `journal-header` or `journal-tasks` code block, lines of the form `key: value` override the same field for that single block. This is the one job the `journal-header` code block still has over the `{journal-header}` token, which takes no settings:
 
 ````markdown
 %% EDITING %%

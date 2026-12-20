@@ -20,6 +20,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { suite as smoke } from './smoke.spec.mjs'
 import { suite as headerNav } from './header-nav.spec.mjs'
+import { suite as headerToken } from './header-token.spec.mjs'
 import { suite as calendar } from './calendar.spec.mjs'
 import { suite as tasksRender } from './tasks-render.spec.mjs'
 import { suite as taskStatus } from './task-status.spec.mjs'
@@ -43,6 +44,7 @@ import { suite as editModeIndicator } from './edit-mode-indicator.spec.mjs'
 export const suites = [
   smoke,
   headerNav,
+  headerToken,
   calendar,
   tasksRender,
   taskStatus,

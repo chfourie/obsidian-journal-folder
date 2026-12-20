@@ -29,6 +29,54 @@
 	user-select: none;
 }
 
+/* One-line `{journal-header}` token rendered by the editor (Live Preview).
+   The host is a CodeMirror block widget: `flow-root` keeps the header's own
+   margins inside the measured box, the wrapping resets are the ones Obsidian
+   gives its own rendered blocks (`.cm-embed-block`) so the editor's
+   break-anywhere line wrapping doesn't split calendar day numbers, and the
+   header drops its sticky stacking so the edit-source control beside it
+   stays clickable. */
+.jf-header-token.jf-header-token-live {
+	position: relative;
+	display: flow-root;
+	white-space: normal;
+	overflow-wrap: normal;
+	word-break: normal;
+}
+
+.jf-header-token-live .journal-folder-header {
+	position: relative;
+	z-index: auto;
+}
+
+.jf-header-token-live .jf-header-edit-source {
+	position: absolute;
+	top: 0;
+	right: 0;
+	z-index: 1;
+	display: flex;
+	padding: var(--size-2-2);
+	border-radius: var(--radius-s);
+	color: var(--text-faint);
+	cursor: var(--cursor);
+}
+
+.jf-header-token-live .jf-header-edit-source:hover,
+.jf-header-token-live .jf-header-edit-source:focus-visible {
+	color: var(--text-normal);
+	background: var(--background-modifier-hover);
+}
+
+.jf-header-token-live .jf-header-edit-source .svg-icon {
+	width: var(--icon-s);
+	height: var(--icon-s);
+}
+
+/* Clear of the template-preview ribbon, which owns the top-right corner. */
+.jf-header-token-template .jf-header-edit-source {
+	top: 2.2em;
+}
+
 .journal-folder-header-folder-title {
 	width: fit-content;
 	margin-inline: auto;

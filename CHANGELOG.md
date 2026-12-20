@@ -7,6 +7,34 @@ Each release heading must be `## [x.y.z]` (the release workflow extracts the
 section between that heading and the next `## [` to populate the GitHub
 release body).
 
+## [3.7.0]
+
+### Added
+- **A one-line header token: `{journal-header}`.** Put it alone on a line —
+  normally the first — and the journal header renders in its place. It is now
+  the default: new notes seeded by *Auto-fill new journal notes* start with it,
+  as does the built-in default template.
+- **The header stays rendered in Live Preview.** With the token, the header no
+  longer falls back to raw text when the cursor reaches its line. The cursor
+  passes over it in one step, a freshly opened note starts with the cursor on
+  the line below, and a small `</>` **edit-source icon** in the header's corner
+  shows the token text when you do want to edit it. The hidden
+  `%% JOURNAL NOTE %%` comment line that used to keep the cursor off the code
+  block is no longer needed.
+
+### Changed
+- The built-in default template is now `{journal-header}` instead of a comment
+  line above an empty `journal-header` code block.
+
+### Compatibility
+- The `journal-header` code block keeps working exactly as before, including
+  its embedded `key: value` settings (which the token does not take). Existing
+  notes and templates need no changes.
+- The token is now the recommended form. The code block still shows its raw
+  text in Live Preview while the cursor is inside it; only the token stays
+  rendered. Keep the block for headers that carry embedded settings. The
+  README's *The journal header* section has a side-by-side comparison.
+
 ## [3.6.1]
 
 No changes to plugin behaviour — this release hardens how the plugin is built.

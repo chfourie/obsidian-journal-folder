@@ -17,7 +17,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 // The declarative scene manifest — the canonical, executable record of HOW each
-// of the 29 README/docs PNGs is composed: which note, view mode, optional
+// of the 30 README/docs PNGs is composed: which note, view mode, optional
 // settings fixture / throwaway files / mobile emulation, what UI state to drive
 // (via the shipped data-jf-* hooks), and which region to crop.
 //
@@ -35,6 +35,12 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // Header title rows + chip row only (excludes the calendar).
 const HEADER_RECT =
   `union('.journal-folder-header-folder-title','.journal-folder-header-title','.journal-folder-header-options')`
+// The token header as the EDITOR draws it (Live Preview), plus the first lines
+// of the note under it. Scoped to the source view explicitly — `rectOf`
+// prefers the (hidden) reading view of the same leaf.
+const LIVE_HEADER_RECT =
+  `(()=>{const r=bodyRect('.workspace-leaf.mod-active .markdown-source-view .jf-header-token-live');` +
+  `return {...r,h:r.h+96};})()`
 // Just the calendar (controls strip + month grids).
 const CAL_RECT = `rectOf('.journal-folder-calendar')`
 // Chip row (active reading view) ∪ the portaled More panel (in <body>). The
@@ -83,7 +89,7 @@ const NO_TITLE_FILES = [
   { path: `${NO_TITLE_FOLDER}/journal-folder.md`, content: '---\n---\n' },
   {
     path: `${NO_TITLE_FOLDER}/2026-05-04.md`,
-    content: '```journal-header\n```\n\n# Monday, 04 May 2026\n\nA day with no folder title.\n',
+    content: '{journal-header}\n\n# Monday, 04 May 2026\n\nA day with no folder title.\n',
   },
 ]
 
@@ -95,7 +101,7 @@ const TEMPLATE_FILES = [
   {
     path: `${TEMPLATE_FOLDER}/monthly-template.md`,
     content:
-      '%% JOURNAL NOTE %%\n```journal-header\n```\n\n' +
+      '{journal-header}\n\n' +
       '## Theme for the month\n\n## Goals\n- \n- \n\n## Review\n',
   },
 ]
@@ -126,6 +132,18 @@ export const SCENES = [
   { name: 'header-monthly', note: 'Personal/2026-05', setup: (c) => c.ensureCalendar(false), rect: HEADER_RECT },
   { name: 'header-quarterly', note: 'Personal/2026-Q2', settings: { quartersEnabled: true }, setup: (c) => c.ensureCalendar(false), rect: HEADER_RECT },
   { name: 'header-yearly', note: 'Personal/2026', setup: (c) => c.ensureCalendar(false), rect: HEADER_RECT },
+
+  // The `{journal-header}` token in Live Preview: it stays rendered with the
+  // cursor in the note, and carries the edit-source control in its corner.
+  {
+    name: 'header-live-preview',
+    note: 'Personal/2026-05-04',
+    setup: async (c) => {
+      await c.ensureCalendar(false)
+      await c.openNote('Personal/2026-05-04', 'source', { raw: false })
+    },
+    rect: LIVE_HEADER_RECT,
+  },
 
   // Header with no folder-title row (throwaway title-less journal folder).
   {

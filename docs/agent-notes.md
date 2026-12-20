@@ -299,7 +299,7 @@ scenario matrix in `tests/e2e/TEST-PLAN.md`. Selectors are the shipped `data-jf-
 
 ## Screenshots
 
-`npm run screenshots` regenerates all 29 README PNGs idempotently — no manual prep. Filter with
+`npm run screenshots` regenerates all 30 README PNGs idempotently — no manual prep. Filter with
 `-- header`, list with `-- --list`, reuse the build with `-- --no-deploy`, re-cut crops with
 `-- --recrop`. Harness in `scripts/screenshots/` (`run.mjs`, the declarative `scenes.mjs`,
 `lib/`), reusing the E2E CLI/DOM plumbing and preflight against `demo-vault`. Run sandbox-off with
@@ -617,6 +617,36 @@ Rules whose *why* the code doesn't explain. Per-feature detail lives in the `doc
   `getSectionInfo().text` is the whole file), and the live-preview scan resolves the model once per
   pass, not per checkbox. Cold-cache reads go through `mapWithConcurrency`
   (order-preserving pool of 16 — not chunked batches, so no straggler stalls a boundary).
+
+**The header token (`{journal-header}`)**
+
+Mechanics are in [header-ui.md](header-ui.md#the-journal-header-token); these are the traps behind them.
+
+- **Block decorations need a `StateField`.** A `ViewPlugin` may not provide them, and an inline
+  widget holding block content mis-measures. The field therefore has no `view` — no
+  `visibleRanges`; it scans the whole doc on `docChanged` (cheap pre-check first, fence tracking
+  only when a candidate line exists).
+- **A cursor at the edge of a block-replaced line is drawn on the NEXT line** (Chromium has no
+  caret position beside a `contenteditable=false` block), while typing inserts at the real
+  position — before the `{`. Verified live: cursor `{0,0}`, caret painted at line 2, first
+  keystroke turns the header into `x{journal-header}`. Hence the cursor carry. Any future
+  "stays rendered under the cursor" block widget needs the same treatment.
+- **A note opens via a fresh `EditorState`, not a transaction** — `updateListener` never hears the
+  initial cursor at 0. The one-off carry is a `ViewPlugin` constructor + `queueMicrotask`.
+- **`WidgetType.destroy` runs on the *latest equal* widget instance**, not the one whose `toDOM`
+  built the DOM. Key teardown state by the DOM node (`WeakMap`), never on the instance.
+- **Editor widgets inherit `.cm-content`'s `white-space: break-spaces; overflow-wrap: anywhere`.**
+  Obsidian resets these for its own blocks on `.cm-embed-block`; a custom widget must do the same
+  or two-digit calendar days wrap ("1" over "0"). Don't borrow the `cm-embed-block` class itself —
+  it drags in the native hover outline and edit-button rules.
+- **`a.internal-link` inside a custom CM widget is not intercepted by Obsidian** (it is inside
+  reading view and inside the native code-block embed). Add a delegated click → `openLinkText`.
+- **The sandbox blocks `open obsidian://…`** (Launch Services), so an agent can't open a vault
+  window ad hoc. The E2E and screenshot runners open their own vaults in preflight — run those
+  (sandbox-off) and then probe the already-open vault with the CLI. With only a real vault open,
+  `vault=<name>` falls through to it (see the CLI section above).
+- **Demo-vault notes use the token**; the E2E fixtures deliberately keep the code block, so both
+  forms stay covered (`header-nav` = block, `header-token` = token).
 
 **Signifiers & the measured gutter**
 

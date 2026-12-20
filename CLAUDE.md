@@ -29,7 +29,7 @@ Adding a feature = subclass `PluginFeature` and `addFeature(...)` it.
 | Feature | Role | Detail |
 | --- | --- | --- |
 | `JournalFolderSettingsFeature` | Owns + persists global settings, settings tab, propagation, global body-class side-effects (`applyStartOfWeek`, hide-config-notes, edit-mode indicator) | [settings-resolution.md](docs/settings-resolution.md) |
-| `JournalHeaderFeature` | `journal-header` code block → in-note header + calendar | [header-ui.md](docs/header-ui.md), [calendar.md](docs/calendar.md) |
+| `JournalHeaderFeature` | `{journal-header}` token (default; stays rendered in Live Preview) or `journal-header` code block → in-note header + calendar | [header-ui.md](docs/header-ui.md), [calendar.md](docs/calendar.md) |
 | `JournalTasksFeature` | `journal-tasks` code block + the shared `TaskCache`; task models, migration, status picker | [tasks-design.md](docs/tasks-design.md) |
 | `JournalSignifiersFeature` | Tag → icon rendering in reading view + live preview; measured left-margin gutter | [signifiers.md](docs/signifiers.md) |
 | `JournalAutoTemplateFeature` | Seeds new journal notes from template notes on vault `create` | [auto-template.md](docs/auto-template.md) |
@@ -45,7 +45,7 @@ Feature `useSettings` invalidations are **diff-gated** by `src/data-access/setti
 
 Three layers, later overriding earlier: **global** → **folder front-matter** (`journal-folder.md`
 in the file's own folder) → **embedded** `key: value` config in the current `journal-header`
-block. Add a field to `JournalFolderSettings` + `DEFAULT_SETTINGS` in
+block (the one-line `{journal-header}` token carries no embedded config). Add a field to `JournalFolderSettings` + `DEFAULT_SETTINGS` in
 `src/data-access/journal-folder-settings.type.ts` and the resolver picks it up.
 
 - **Global-only** fields (`GLOBAL_ONLY_FIELDS`) aren't honoured at the folder/embedded layers —

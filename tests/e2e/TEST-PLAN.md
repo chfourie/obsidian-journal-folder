@@ -25,6 +25,21 @@ in `specs/` and is wired in `specs/index.mjs`.
 | 4 | Header renders on a monthly note | `.journal-folder-header` present | ✅ |
 | 5 | Previous-day note links forward to next day | `nav-forward` → 2026-06-06 | ✅ |
 
+### Journal header token — `header-token.spec.mjs`
+| # | Scenario | Assertion | Status |
+|---|----------|-----------|--------|
+| 1 | Reading view renders the header in place of the token line | `.jf-header-token .journal-folder-header`; neighbouring text keeps its own `<p>`; fenced token stays code | ✅ |
+| 2 | Reading-view chips navigate | `nav-forward` click → active file is the next day | ✅ |
+| 3 | Live Preview keeps the header rendered with the cursor put on the token line | header present; fresh open + `setCursor(0, …)` end on line 1; edit-source control + icon present | ✅ |
+| 4 | Typing with the cursor on the header line writes below the header | token line untouched, text on line 1 | ✅ |
+| 5 | Calendar day numbers don't wrap inside the editor widget | uniform day-cell height; `overflow-wrap` ≠ `anywhere` | ✅ |
+| 6 | Edit-source control shows the token; leaving re-renders | header gone, cursor at ch 15, raw line visible; header back after cursor leaves | ✅ |
+| 7 | Cursor passes over a mid-note header in one step | ArrowDown → line below, ArrowUp → line above | ✅ |
+| 8 | Backspace after a last-line header steps into its source | nothing deleted, cursor at ch 15, source showing | ✅ |
+| 9 | Live-Preview chips navigate | `nav-forward` click → active file is the next day | ✅ |
+| 10 | Raw Source mode leaves the token as text | no header, no edit-source control | ✅ |
+| 11 | Outside a journal folder the token renders no header | Live Preview: raw token line; reading view: empty host | ✅ |
+
 ### Calendar (in-note) — `calendar.spec.mjs`
 | # | Scenario | Assertion | Status |
 |---|----------|-----------|--------|

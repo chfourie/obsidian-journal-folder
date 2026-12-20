@@ -1,8 +1,8 @@
 # Auto-template (new-note seeding)
 
-`JournalAutoTemplateFeature` (in `src/features/journal-auto-template/`) listens to `vault.on('create')` and seeds new journal notes with a template body so users don't need Templater (or another helper plugin) just to drop a `journal-header` code block at the top of every new entry. Off by default; enable globally via the *Auto-fill new journal notes* toggle in the plugin settings tab, or per-folder via `auto-template-enabled: true|false` in that folder's `journal-folder.md` front matter.
+`JournalAutoTemplateFeature` (in `src/features/journal-auto-template/`) listens to `vault.on('create')` and seeds new journal notes with a template body so users don't need Templater (or another helper plugin) just to drop the `{journal-header}` token at the top of every new entry. Off by default; enable globally via the *Auto-fill new journal notes* toggle in the plugin settings tab, or per-folder via `auto-template-enabled: true|false` in that folder's `journal-folder.md` front matter.
 
-Templates are stored as **ordinary notes with standardized filenames**, not as text in `data.json`. Each `journal-header`-bearing template note can be authored and previewed like a real journal entry.
+Templates are stored as **ordinary notes with standardized filenames**, not as text in `data.json`. Each header-bearing template note can be authored and previewed like a real journal entry.
 
 ## Trigger conditions
 
@@ -45,11 +45,11 @@ A template note's body — **front matter included** — is copied verbatim into
 
 `templateCandidatePaths` builds the override + global path lists; the legacy config-note body is interleaved between them by the feature. Only the body is front-matter-stripped (it shares the file with the folder's config front matter); template *files* are copied verbatim.
 
-`DEFAULT_AUTO_TEMPLATE` is `'%% JOURNAL NOTE %%\n\`\`\`journal-header\n\`\`\`\n'`. The leading `%% JOURNAL NOTE %%` Obsidian hidden-comment line is intentional: without it the cursor lands inside the code-block fence when toggling into edit mode and the block stops rendering until you click out. The comment doesn't render in reading mode and parks the cursor above the fence.
+`DEFAULT_AUTO_TEMPLATE` is `'{journal-header}\n'` — the one-line header token (see [header-ui.md](header-ui.md#the-journal-header-token)). Up to 3.6.1 it was `%% JOURNAL NOTE %%` above an empty `journal-header` code block; the comment line only existed to park the cursor above the fence (a cursor inside the fence un-renders the block in Live Preview). The token stays rendered wherever the cursor is, so the comment is gone. Templates and notes written in the old form keep working untouched.
 
 ## Previewing a template note as the current period
 
-A standardized template note isn't named with a journal pattern, so the `journal-header` block would normally render nothing in it. `JournalHeaderFeature.resolveHeaderNote` instead detects template notes (via `templateFileTier`, which checks the file sits in `templateFolder` or any journal folder's override subfolder and carries a standardized basename) and builds a **synthetic `JournalNote` for the *current* period of that tier** (`buildTemplatePreviewNote`). Editing `monthly-template.md` therefore previews exactly as this month's entry — header, calendar, and signifiers (signifiers already apply to all rendered markdown). `default-template.md` previews as a daily note.
+A standardized template note isn't named with a journal pattern, so the header (token or `journal-header` block) would normally render nothing in it. `JournalHeaderFeature.resolveHeaderNote` instead detects template notes (via `templateFileTier`, which checks the file sits in `templateFolder` or any journal folder's override subfolder and carries a standardized basename) and builds a **synthetic `JournalNote` for the *current* period of that tier** (`buildTemplatePreviewNote`). Editing `monthly-template.md` therefore previews exactly as this month's entry — header, calendar, and signifiers (signifiers already apply to all rendered markdown). `default-template.md` previews as a daily note.
 
 Navigation links in a template preview are best-effort: for a note in the global `templateFolder` (which has no associated journal folder) they may resolve nowhere and are effectively inert.
 

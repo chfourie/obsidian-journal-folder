@@ -17,13 +17,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 // Built-in fallback used when neither the global setting nor the
-// per-folder `journal-folder.md` body provides a template. The leading
-// `%% JOURNAL NOTE %%` is an Obsidian hidden-comment line — it doesn't
-// render but parks the cursor above the code block when the user toggles
-// into edit mode (without it, the cursor lands inside the fence and the
-// block stops rendering).
-export const DEFAULT_AUTO_TEMPLATE =
-  '%% JOURNAL NOTE %%\n```journal-header\n```\n'
+// per-folder `journal-folder.md` body provides a template: the one-line
+// header token. It stays rendered in Live Preview wherever the cursor lands,
+// so it needs no comment line above it to park the cursor on.
+export const DEFAULT_AUTO_TEMPLATE = '{journal-header}\n'
 
 // Strips a leading YAML front-matter block. Recognises both `---\n...\n---`
 // and the rare `---\r\n...\r\n---` line-ending variants. Anything else is
