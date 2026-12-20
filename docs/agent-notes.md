@@ -448,16 +448,38 @@ cross-major override). If sdl ever moves eslint-plugin-n to a line that ranges m
 the override. json-schema-validator could **not** have been overridden: it calls minimatch's
 default export, which 9+ removed.
 
-**Svelte 5.62 (taken after 3.7.0) deprecates four patterns this codebase uses** — build warnings,
-not errors, 36 in total: `class:` directives (19; use a `class` object/array), `use:` actions (10;
-use `{@attach …}`), `{@const}` in runes mode (6; `npx sv migrate const`), and legacy-mode props in
-`src/ui/ErrorMessage.svelte` (the one non-runes component). Behaviour is unchanged — full E2E
-passes — but migrate them before a Svelte major removes them. The unminified bundle grew
-707 KB → 772 KB from the runtime alone.
+**Svelte 5.62 (3.7.1) deprecated four patterns; 3.7.2 migrated all of them. Write new components
+in the current form** — the build must stay at 0 warnings:
 
-`eslint-plugin-obsidianmd` 0.6 added `obsidianmd/prefer-instanceof` (cross-window
-`.instanceOf(...)` instead of `instanceof`): 7 warnings in `journal-tasks` as of the bump, not yet
-addressed.
+| Deprecated | Use instead |
+| --- | --- |
+| `class="a" class:b={cond}` | `class={['a', { b: cond }]}` (shorthand `class:open` → `{ open }`) |
+| `use:action={arg}` | `{@attach attachment(arg)}` — an attachment is `(node) => cleanup \| void`; one that takes an argument is a factory, `(arg) => (node) => { … }` |
+| `{@const x = expr}` | `{const x = $derived(expr)}` (a *declaration tag*, new in 5.62) |
+| `export let prop` (legacy mode) | `let { prop } = $props()` |
+
+An attachment runs in an effect and re-runs when what it read changes, so an action's `update`
+callback simply disappears — `{@attach signifierIcon(signifier.icon)}` repaints when the icon
+changes. Its return value is the cleanup, so the body must not return anything else: wrap a
+one-liner in braces (`(node) => { setIcon(node, name) }`). The `portal` attachment (move a popover
+to `<body>`, remove it on teardown) is still defined per component. No unit test renders a Svelte
+component, so the E2E suite is what verifies a template change. The unminified bundle grew
+707 KB → 772 KB with Svelte 5.62's runtime alone.
+
+**`obsidianmd/prefer-instanceof` (eslint-plugin-obsidianmd 0.6): DOM type checks go through
+Obsidian's cross-window helpers**, since a popout window has its own `Node` / `HTMLElement`
+constructors and a bare `instanceof` is false there. `el?.instanceOf(HTMLElement)` for a node
+(it narrows like `instanceof`; the `?.` covers null), and `evt.targetNode` instead of
+`evt.target instanceof Node`. `instanceof` stays right for Obsidian's own classes (`TFile`,
+`MarkdownView`). jsdom has neither helper — `tests/setup-globals.ts` shims both.
+
+Which realm built the node decides whether the bare check fails, verified live in a pop-out:
+rendered markdown (`li.task-list-item`) is created in the main window and adopted, so
+`instanceof HTMLElement` still held there; anything built through `activeWindow.createDiv()` while
+the pop-out is focused belongs to the pop-out's realm, and `instanceof Node` was false — up to 3.7.1
+that made the status picker treat a press on its own rows as an outside press and close. To
+reproduce: `app.workspace.openPopoutLeaf()`, then dispatch events built with the pop-out's own
+`win.MouseEvent`.
 
 **`obsidian` is pinned exactly, never `latest`** — the API types are a build input; a floating tag
 made release builds non-reproducible. Bump it deliberately, together with the `@codemirror/*`

@@ -184,7 +184,7 @@ class LivePreviewPlugin implements PluginValue {
   // rendering, where the input itself is what's shown.
   private anchorFor(input: HTMLInputElement): HTMLElement {
     const next = input.nextElementSibling
-    if (next instanceof HTMLElement && next.hasAttribute(ICON_ATTR)) return next
+    if (next?.instanceOf(HTMLElement) && next.hasAttribute(ICON_ATTR)) return next
     return input
   }
 
@@ -209,7 +209,7 @@ class LivePreviewPlugin implements PluginValue {
     if (!icon) return null
     const prev = icon.previousElementSibling
     if (
-      prev instanceof HTMLInputElement &&
+      prev?.instanceOf(HTMLInputElement) &&
       prev.classList.contains('task-list-item-checkbox') &&
       prev.hasAttribute(SWAPPED_ATTR)
     ) {
@@ -331,7 +331,7 @@ class LivePreviewPlugin implements PluginValue {
       .forEach((icon) => {
         const prev = icon.previousElementSibling
         const ownerOk =
-          prev instanceof HTMLInputElement &&
+          prev?.instanceOf(HTMLInputElement) &&
           prev.classList.contains('task-list-item-checkbox') &&
           prev.hasAttribute(SWAPPED_ATTR)
         if (!ownerOk) icon.remove()
@@ -347,7 +347,7 @@ class LivePreviewPlugin implements PluginValue {
       .forEach((input) => {
         const next = input.nextElementSibling
         const hasIcon =
-          next instanceof HTMLElement && next.hasAttribute(ICON_ATTR)
+          next?.instanceOf(HTMLElement) && next.hasAttribute(ICON_ATTR)
         if (!hasIcon) {
           input.removeAttribute(SWAPPED_ATTR)
           input.removeAttribute('aria-hidden')
@@ -371,7 +371,7 @@ class LivePreviewPlugin implements PluginValue {
 
     const existing = input.nextElementSibling
     const existingIcon =
-      existing instanceof HTMLElement && existing.hasAttribute(ICON_ATTR)
+      existing?.instanceOf(HTMLElement) && existing.hasAttribute(ICON_ATTR)
         ? existing
         : null
 

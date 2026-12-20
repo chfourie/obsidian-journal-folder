@@ -199,7 +199,7 @@ export function openStatusPicker(opts: StatusPickerOptions): void {
   // very `click` that follows. Capture phase so an outside press on a
   // CodeMirror editor — which stops its own events — still reaches us.
   const onOutsidePointer = (evt: MouseEvent) => {
-    if (evt.target instanceof Node && panel.contains(evt.target)) return
+    if (evt.targetNode && panel.contains(evt.targetNode)) return
     destroy()
   }
   const onKey = (evt: KeyboardEvent) => {

@@ -78,11 +78,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 	// containers in live-preview mode.
 	function portal(node: HTMLElement) {
 		activeDocument.body.appendChild(node)
-		return {
-			destroy() {
-				node.remove()
-			},
-		}
+		return () => node.remove()
 	}
 
 	function updatePanelPosition() {
@@ -169,7 +165,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 	onresize={handleViewportChange}
 />
 
-<div class="journal-folder-header" class:journal-folder-header-template={isTemplate}>
+<div class={['journal-folder-header', { 'journal-folder-header-template': isTemplate }]}>
 	{#if isTemplate}
 		<div class="journal-folder-template-ribbon" data-jf-template-ribbon>TEMPLATE</div>
 	{/if}
@@ -180,7 +176,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 	<h1 class="journal-folder-header-title">{info.title}</h1>
 
-	<div class="journal-folder-header-options" class:jf-has-calendar={$calendarVisible}>
+	<div class={['journal-folder-header-options', { 'jf-has-calendar': $calendarVisible }]}>
 		<div class="journal-folder-header-links">
 			{#if info.backwardLink}
 				<NoteLink
@@ -195,8 +191,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 			<div class="journal-folder-header-more" bind:this={moreWrapper}>
 				<span
-					class="internal-link journal-folder-note-link chip"
-					class:open={moreOpen}
+					class={[
+						'internal-link journal-folder-note-link chip',
+						{ open: moreOpen },
+					]}
 					role="button"
 					tabindex="0"
 					aria-haspopup="true"
@@ -245,8 +243,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 {#snippet calendarToggle()}
 	<span
-		class="journal-folder-calendar-toggle"
-		class:active={$calendarVisible}
+		class={['journal-folder-calendar-toggle', { active: $calendarVisible }]}
 		role="button"
 		tabindex="0"
 		aria-pressed={$calendarVisible}
@@ -282,7 +279,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<!-- svelte-ignore a11y_interactive_supports_focus -->
 	<div
-		use:portal
+		{@attach portal}
 		bind:this={panelEl}
 		class="journal-folder-header-more-panel"
 		style={panelStyle}

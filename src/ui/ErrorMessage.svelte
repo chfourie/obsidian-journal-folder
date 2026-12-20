@@ -17,7 +17,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 -->
 
 <script lang="ts">
-	export let error: string
+	let { error }: { error: string } = $props()
 </script>
 
 <div class="journal-folder-error-message">{error}</div>

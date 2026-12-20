@@ -152,3 +152,26 @@ if (typeof HTMLElement !== 'undefined') {
     this.textContent = text
   }
 }
+
+// Obsidian also patches cross-window type checks onto the DOM: `instanceOf`
+// on every Node and `targetNode` on every UIEvent (a popout window has its own
+// `Node` / `HTMLElement` constructors, so a bare `instanceof` fails there).
+// jsdom has a single window, so the native check is the faithful equivalent.
+if (typeof Node !== 'undefined') {
+  const nodeProto = Node.prototype as Node & { instanceOf?: unknown }
+  nodeProto.instanceOf ??= function (
+    this: Node,
+    type: new (...args: never[]) => unknown
+  ): boolean {
+    return this instanceof type
+  }
+}
+
+if (typeof UIEvent !== 'undefined' && !('targetNode' in UIEvent.prototype)) {
+  Object.defineProperty(UIEvent.prototype, 'targetNode', {
+    configurable: true,
+    get(this: UIEvent): Node | null {
+      return this.target instanceof Node ? this.target : null
+    },
+  })
+}

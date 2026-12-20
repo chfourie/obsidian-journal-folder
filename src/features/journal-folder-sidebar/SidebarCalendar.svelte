@@ -75,11 +75,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
   function portal(node: HTMLElement) {
     activeDocument.body.appendChild(node)
-    return {
-      destroy() {
-        node.remove()
-      },
-    }
+    return () => node.remove()
   }
 
   function updatePickerPosition() {
@@ -191,8 +187,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
   <div class="journal-folder-calendar-body">
     <div class="journal-folder-calendar-controls">
       <span
-        class="journal-folder-calendar-link"
-        class:open={pickerOpen}
+        class={['journal-folder-calendar-link', { open: pickerOpen }]}
         role="button"
         tabindex="0"
         bind:this={pickerTriggerEl}
@@ -234,9 +229,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
     <div class="journal-folder-calendar-months">
       {#key month.monthIso}
-        {@const renderedWeekCount = month.weeks.filter(
-          (w) => !w.days.every((d) => d.isOutsideMonth)
-        ).length}
+        {const renderedWeekCount = $derived(
+          month.weeks.filter(
+            (w) => !w.days.every((d) => d.isOutsideMonth)
+          ).length
+        )}
         <div class="journal-folder-calendar-month">
           <div class="journal-folder-calendar-month-title">
             <a
@@ -278,8 +275,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
             <div class="journal-folder-calendar-weekday">W</div>
             {#each month.weekdayHeaders as header}
               <div
-                class="journal-folder-calendar-weekday"
-                class:is-sunday={header.isSunday}
+                class={[
+                  'journal-folder-calendar-weekday',
+                  { 'is-sunday': header.isSunday },
+                ]}
               >{header.label}</div>
             {/each}
 
@@ -332,7 +331,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 {#if pickerOpen}
   <div
-    use:portal
+    {@attach portal}
     bind:this={pickerEl}
     class="journal-folder-calendar-picker"
     style={pickerStyle}
@@ -364,8 +363,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     <div class="journal-folder-calendar-picker-months">
       {#each months as m (m.value)}
         <span
-          class="journal-folder-calendar-picker-month"
-          class:active={m.value === centeredAnchor.month}
+          class={[
+            'journal-folder-calendar-picker-month',
+            { active: m.value === centeredAnchor.month },
+          ]}
           role="button"
           tabindex="0"
           data-jf-month-select={m.value}

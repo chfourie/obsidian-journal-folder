@@ -120,6 +120,32 @@ describe('processDocumentTasks', () => {
     })
   })
 
+  it('re-rendering replaces the icon instead of stacking a second one', () => {
+    const text = ['- [ ] one', '- [x] two'].join('\n')
+    const { app } = setupApp(text)
+    const el = buildEl(2)
+    const render = () =>
+      processDocumentTasks(
+        el,
+        {
+          sourcePath: 'Notes/note.md',
+          getSectionInfo: () => buildSection(text),
+        } as any,
+        {
+          app,
+          resolveModel: () => simpleTaskModel,
+          isEnabled: () => true,
+        }
+      )
+    render()
+    const firstIcons = Array.from(el.querySelectorAll('.jf-task-status'))
+    render()
+    const secondIcons = Array.from(el.querySelectorAll('.jf-task-status'))
+
+    expect(secondIcons).toHaveLength(2)
+    secondIcons.forEach((icon, i) => expect(icon).not.toBe(firstIcons[i]))
+  })
+
   it('mirrors the status char onto the parent li data-task', () => {
     const text = '- [/] mid'
     const { app } = setupApp(text)

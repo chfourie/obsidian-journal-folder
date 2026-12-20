@@ -69,6 +69,17 @@ describe('openStatusPicker', () => {
     expect(panel()).toBeNull()
   })
 
+  it('stays open on a press inside the panel and closes on one outside it', () => {
+    openStatusPicker({ anchor: anchor(), model, currentStatus: 'open', onSelect: () => {} })
+    const outside = anchor()
+
+    rows()[0].dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    expect(panel()).not.toBeNull()
+
+    outside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    expect(panel()).toBeNull()
+  })
+
   it('replaces a previously open picker (single instance)', () => {
     openStatusPicker({ anchor: anchor(), model, currentStatus: 'open', onSelect: () => {} })
     openStatusPicker({ anchor: anchor(), model, currentStatus: 'open', onSelect: () => {} })

@@ -184,14 +184,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     groupTasksByCategory(tasks, categories, categoryShowUnderNote)
   )
 
-  // Svelte action: paint a category `IconSpec` into the host span.
-  function categoryIcon(node: HTMLElement, icon: IconSpec) {
+  // Svelte attachment: paint a category `IconSpec` into the host span.
+  const categoryIcon = (icon: IconSpec) => (node: HTMLElement) => {
     renderSignifierIcon(node, icon)
-    return {
-      update(next: IconSpec) {
-        renderSignifierIcon(node, next)
-      },
-    }
   }
 
   const groups = $derived.by(() => {
@@ -269,11 +264,13 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     <p class="journal-folder-tasks-empty">No tasks in range.</p>
   {:else}
     {#each categoryGrouping.categorySections as section (section.category.id)}
-      {@const catKey = 'cat:' + section.category.id}
-      {@const collapsed = isCollapsed(catKey)}
+      {const catKey = $derived('cat:' + section.category.id)}
+      {const collapsed = $derived(isCollapsed(catKey))}
       <div
-        class="journal-folder-tasks-group journal-folder-tasks-category"
-        class:is-collapsed={collapsed}
+        class={[
+          'journal-folder-tasks-group journal-folder-tasks-category',
+          { 'is-collapsed': collapsed },
+        ]}
         data-jf-task-group="category"
         data-jf-group-id={section.category.id}
       >
@@ -291,7 +288,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
             <span
               class="jf-signifier"
               aria-label={section.category.label}
-              use:categoryIcon={section.category.icon}
+              {@attach categoryIcon(section.category.icon)}
             ></span>
           {/if}
           <span class="journal-folder-tasks-group-title">
@@ -317,10 +314,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
       </div>
     {/each}
     {#each groups as group (group.path)}
-      {@const collapsed = isCollapsed(group.path)}
+      {const collapsed = $derived(isCollapsed(group.path))}
       <div
-        class="journal-folder-tasks-group"
-        class:is-collapsed={collapsed}
+        class={['journal-folder-tasks-group', { 'is-collapsed': collapsed }]}
         data-jf-task-group="note"
         data-jf-group-path={group.path}
       >

@@ -59,15 +59,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
   function portal(node: HTMLElement) {
     activeDocument.body.appendChild(node)
-    return {
-      destroy() {
-        node.remove()
-      },
-    }
+    return () => node.remove()
   }
 
   // Obsidian's `setIcon` paints a Lucide glyph into the node.
-  function icon(node: HTMLElement, name: string) {
+  const icon = (name: string) => (node: HTMLElement) => {
     setIcon(node, name)
   }
 
@@ -180,9 +176,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
   id={triggerId}
   role="button"
   tabindex={disabled ? -1 : 0}
-  class={triggerClass}
-  class:open
-  class:is-disabled={disabled}
+  class={[triggerClass, { open, 'is-disabled': disabled }]}
   aria-haspopup="menu"
   aria-expanded={open}
   aria-disabled={disabled}
@@ -199,7 +193,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 {#if open}
   <div
-    use:portal
+    {@attach portal}
     bind:this={panelEl}
     class="jf-sidebar-menu-panel"
     style={panelStyle}
@@ -222,7 +216,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
         >
           <span class="jf-sidebar-menu-icon" aria-hidden="true">
             {#if item.icon}
-              <span use:icon={item.icon}></span>
+              <span {@attach icon(item.icon)}></span>
             {/if}
           </span>
           <span class="jf-sidebar-menu-item-label">{item.title}</span>

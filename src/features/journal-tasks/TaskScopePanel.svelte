@@ -113,11 +113,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
   // scroll container or the editor's CodeMirror widgets.
   function portal(node: HTMLElement) {
     activeDocument.body.appendChild(node)
-    return {
-      destroy() {
-        node.remove()
-      },
-    }
+    return () => node.remove()
   }
 
   function updatePanelPosition() {
@@ -195,8 +191,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
   bind:this={triggerEl}
   role="button"
   tabindex="0"
-  class="journal-folder-tasks-scope-trigger"
-  class:open
+  class={['journal-folder-tasks-scope-trigger', { open }]}
   aria-haspopup="menu"
   aria-expanded={open}
   aria-label="Configure task scope"
@@ -219,8 +214,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     role="menuitemradio"
     tabindex="0"
     aria-checked={selected}
-    class="journal-folder-tasks-scope-option"
-    class:is-selected={selected}
+    class={['journal-folder-tasks-scope-option', { 'is-selected': selected }]}
     data-jf-scope-option={testValue}
     onclick={onSelect}
     onkeydown={activate(onSelect)}
@@ -234,7 +228,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 {#if open}
   <div
-    use:portal
+    {@attach portal}
     bind:this={panelEl}
     class="journal-folder-tasks-scope-panel"
     style={panelStyle}

@@ -103,7 +103,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
   {:else}
     <div class="jf-migrate-picker-list">
       {#each groups as group (group.path)}
-        {@const state = groupState(group)}
+        {const state = $derived(groupState(group))}
         <div class="jf-migrate-picker-group" data-jf-migrate-group={group.path}>
           <label class="jf-migrate-picker-group-heading">
             <input

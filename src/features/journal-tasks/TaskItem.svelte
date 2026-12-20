@@ -51,14 +51,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
       .filter((s): s is Signifier => !!s)
   )
 
-  // Svelte action: paint a signifier `IconSpec` into the host span.
-  function signifierIcon(node: HTMLElement, icon: IconSpec) {
+  // Svelte attachment: paint a signifier `IconSpec` into the host span.
+  const signifierIcon = (icon: IconSpec) => (node: HTMLElement) => {
     renderSignifierIcon(node, icon)
-    return {
-      update(next: IconSpec) {
-        renderSignifierIcon(node, next)
-      },
-    }
   }
 
   function openNoteFromChip(evt: MouseEvent) {
@@ -104,9 +99,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 </script>
 
 <div
-  class="journal-folder-tasks-row"
-  class:journal-folder-tasks-done={isDone}
-  class:task-list-item={rendering === 'theme'}
+  class={[
+    'journal-folder-tasks-row',
+    { 'journal-folder-tasks-done': isDone, 'task-list-item': rendering === 'theme' },
+  ]}
   data-task={rendering === 'theme' ? statusChar : undefined}
   data-jf-task-item
   data-jf-task-path={task.sourceFile.path}
@@ -124,7 +120,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     <span
       class="jf-signifier"
       aria-label={signifier.label}
-      use:signifierIcon={signifier.icon}
+      {@attach signifierIcon(signifier.icon)}
     ></span>
   {/each}
   <span

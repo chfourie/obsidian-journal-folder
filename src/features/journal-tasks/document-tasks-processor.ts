@@ -160,7 +160,7 @@ function swapCheckbox(
   // Rebuild from the freshly parsed status: drop the icon we added on a
   // previous render (status / model may have changed since).
   const existing = input.nextElementSibling
-  if (existing instanceof HTMLElement && existing.hasAttribute(DOC_ICON_ATTR)) {
+  if (existing?.instanceOf(HTMLElement) && existing.hasAttribute(DOC_ICON_ATTR)) {
     existing.remove()
   }
 

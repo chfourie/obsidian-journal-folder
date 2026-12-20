@@ -7,6 +7,18 @@ Each release heading must be `## [x.y.z]` (the release workflow extracts the
 section between that heading and the next `## [` to populate the GitHub
 release body).
 
+## [3.7.2]
+
+### Fixed
+- **The task status picker now works in pop-out windows.** In a note moved to
+  its own window, pressing inside the picker closed it before a status could
+  be chosen. The other task-rendering checks of the same kind were hardened
+  the same way.
+
+### Changed
+- Internal clean-up: the interface components no longer use syntax that the
+  bundled Svelte runtime has deprecated. No visible change.
+
 ## [3.7.1]
 
 No changes to plugin behaviour — a maintenance release.

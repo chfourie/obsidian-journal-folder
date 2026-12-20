@@ -65,10 +65,14 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 </script>
 
 <a
-	class="internal-link journal-folder-note-link"
-	class:chip={linkStyle === 'chip'}
-	class:is-unresolved={needsConfirmation}
-	class:needs-confirmation={needsConfirmation}
+	class={[
+		'internal-link journal-folder-note-link',
+		{
+			chip: linkStyle === 'chip',
+			'is-unresolved': needsConfirmation,
+			'needs-confirmation': needsConfirmation,
+		},
+	]}
 	href={url}
 	data-jf-id={testId}
 	onclick={handleClick}
