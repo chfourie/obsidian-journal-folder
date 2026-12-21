@@ -104,10 +104,12 @@ A folder uses the vault-wide settings unless you give it its own. [More about se
 - [Using a theme that styles checkboxes, or the Obsidian Tasks plugin](https://github.com/chfourie/obsidian-journal-folder/blob/master/docs/guide/themes-and-tasks-plugin.md)
 - [Known issues](https://github.com/chfourie/obsidian-journal-folder/blob/master/docs/guide/known-issues.md)
 
+## Coming from an earlier version?
+
+If your notes use a `{journal-header}` token, a `journal-header` or `journal-tasks` code block, or you edit the plugin's settings by hand: all of that keeps working, and you don't have to change anything. It is documented under [older and under-the-hood ways](https://github.com/chfourie/obsidian-journal-folder/blob/master/docs/legacy/README.md).
+
+**New to the plugin? You can skip this.** These older ways are not recommended for new users; the plugin is meant to be used as described above.
+
 ## License
 
 GPL-3.0 — see `LICENSE.md`.
-
----
-
-*Still using a `{journal-header}` token, a `journal-header` or `journal-tasks` code block, or hand-edited settings from an earlier version? They all keep working — see [older and under-the-hood ways](https://github.com/chfourie/obsidian-journal-folder/blob/master/docs/legacy/README.md).*

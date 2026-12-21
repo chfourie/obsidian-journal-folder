@@ -1,6 +1,6 @@
 # Older and under-the-hood ways
 
-**You don't need anything here to use Journal Folder.** The [main README](../../README.md) and the [guide pages](../guide/README.md) cover the plugin as it is meant to be used today: the header shows by itself, and every setting has a place in the settings screens.
+**You don't need anything here to use Journal Folder, and none of it is recommended for new users.** The [main README](../../README.md) and the [guide pages](../guide/README.md) cover the plugin as it is meant to be used today: the header shows by itself, and every setting has a place in the settings screens.
 
 These pages exist for two groups of people:
 

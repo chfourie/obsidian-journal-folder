@@ -16,7 +16,7 @@ link-resolution).
 
 User docs are three tiers — `README.md` (simple entry, click-only), `docs/guide/` (feature depth,
 UI labels only), `docs/legacy/` (tokens, code blocks, hand-edited settings; linked only from the
-README's last line). Sort new user docs by the rules in agent-notes before writing them.
+README's closing *Coming from an earlier version?* section). Sort new user docs by the rules in agent-notes before writing them.
 
 Scripts are in `package.json`; tests live in `tests/`, mirroring `src/`. The non-obvious ones —
 `npm run lint` (the community-review ruleset), `npm run deploy`, `npm run release`, and the

@@ -58,9 +58,10 @@ user documentation into exactly one tier.
 3. **`docs/legacy/` — older and under-the-hood ways.** The header token and code block, the
    `journal-tasks` code block, hand-editing `journal-folder.md` / `data.json`, the settings-key
    reference, data shapes, upgrade notes. Exists only because existing users depend on these;
-   it must be the last place anyone lands. Its **only** inbound link from tiers 1–2 is the single
-   italic line at the very bottom of the README, which names the old terms so those users can
-   find it. Legacy pages may link *up* into the guide.
+   it must be the last place anyone lands. Its **only** inbound link from tiers 1–2 is the short
+   *Coming from an earlier version?* section at the end of the README (just above License),
+   which names the old terms so those users can find it. It has its own heading on purpose:
+   as an unheaded italic line below License, even the maintainer didn't spot it. Legacy pages may link *up* into the guide.
 
 - **Links out of `README.md` are absolute GitHub URLs** (`…/blob/master/docs/…`). Obsidian's
   in-app plugin browser renders only the README and doesn't resolve relative links to other
