@@ -40,6 +40,41 @@ outside the repo isn't shared and can be lost. Keep entries terse; prune what th
   copy, not a symlink, and silently lags source. Never copy `data.json`. Skip only for
   docs/test-only edits.
 
+### User documentation: three tiers
+
+Maintainer decision (2026-12): the single 1,250-line README was too daunting an entry point, so
+user docs are split by *how far a user should have to go to find them*. Sort every new piece of
+user documentation into exactly one tier.
+
+1. **`README.md` — the entry.** What it is, install, 4-step start, one short section per feature
+   at default settings. **Only what can be done by clicking.** No setting keys, no YAML/front
+   matter, no `data.json`, no `{journal-header}` token, no code blocks, no version history, no
+   "still supported" notes. Each feature section may end with one *More about X →* link into tier 2.
+2. **`docs/guide/` — going further.** Feature depth and power features (task flows, categories,
+   migration, quarterly notes, title patterns, per-folder settings, theme/Tasks-plugin interop,
+   known issues). Same rule as the README: settings are named by their **UI label** (take it from
+   the settings-tab source, don't paraphrase), never by key. **Guide pages never mention or link
+   to tier 3.**
+3. **`docs/legacy/` — older and under-the-hood ways.** The header token and code block, the
+   `journal-tasks` code block, hand-editing `journal-folder.md` / `data.json`, the settings-key
+   reference, data shapes, upgrade notes. Exists only because existing users depend on these;
+   it must be the last place anyone lands. Its **only** inbound link from tiers 1–2 is the single
+   italic line at the very bottom of the README, which names the old terms so those users can
+   find it. Legacy pages may link *up* into the guide.
+
+- **Links out of `README.md` are absolute GitHub URLs** (`…/blob/master/docs/…`). Obsidian's
+  in-app plugin browser renders only the README and doesn't resolve relative links to other
+  `.md` files — the reason the docs were once merged into one page. README **images** stay
+  relative (`docs/screenshots/…`; those do resolve). Inside `docs/guide` and `docs/legacy`,
+  which are only ever read on GitHub, use relative links and `../screenshots/…`.
+- **The `journal-tasks` block is documented as "still supported; the sidebar task panel is the
+  recommended way"** — tier 3, not deprecated. The maintainer doesn't use it; the sidebar covers it.
+- A feature that *needs* a token or key to explain (template live-preview, per-header settings,
+  the empty-note hover header) is documented in tier 3 only, and simply absent from tiers 1–2.
+- `docs/*.md` at the top level stay developer/internals docs, indexed from `developer-notes.md`.
+  **The README has no Contributing section and doesn't link to them** — the maintainer works
+  alone and isn't courting contributors (2026-12). Don't add one back.
+
 ### Lint (`npm run lint` = `eslint-plugin-obsidianmd`)
 
 Same ruleset the community-review scanner runs against a submitted release — run before tagging.
@@ -317,14 +352,15 @@ scenario matrix in `tests/e2e/TEST-PLAN.md`. Selectors are the shipped `data-jf-
 
 ## Screenshots
 
-`npm run screenshots` regenerates all 34 README PNGs idempotently — no manual prep. Filter with
+`npm run screenshots` regenerates all 34 docs PNGs (used across `README.md`, `docs/guide/`
+and `docs/legacy/`) idempotently — no manual prep. Filter with
 `-- header`, list with `-- --list`, reuse the build with `-- --no-deploy`, re-cut crops with
 `-- --recrop`. Harness in `scripts/screenshots/` (`run.mjs`, the declarative `scenes.mjs`,
 `lib/`), reusing the E2E CLI/DOM plumbing and preflight against `demo-vault`. Run sandbox-off with
 the demo vault open and visible. See `scripts/screenshots/README.md`.
 
 - **The demo vault is token-free (3.8.0).** Its journal notes, template notes and
-  `journal-folder.md` bodies carry no `{journal-header}`; every header in the README shots is the
+  `journal-folder.md` bodies carry no `{journal-header}`; every header in the docs shots is the
   automatic one. The two scenes that need a token write their own throwaway note
   (`header-live-preview` → `Personal/2026-05-05`, `template-preview` → a monthly template). Don't
   add tokens back to demo notes.
@@ -731,11 +767,13 @@ Mechanics are in [header-ui.md](header-ui.md#the-automatic-header); these are th
 Obsidian that shaped it, none of them documented, all verified live (1.13).
 
 - **Documentation stance (maintainer, 3.8.0): the automatic header is the preferred option, and
-  docs must make clear that a token or code block is no longer required.** In README, changelog
-  and settings copy, lead with "nothing in the note"; present the `{journal-header}` token and the
+  docs must make clear that a token or code block is no longer required.** In the changelog and
+  settings copy, lead with "nothing in the note"; present the `{journal-header}` token and the
   `journal-header` block as optional, for explicit placement, every-surface rendering, or (block
   only) per-header settings. Examples and template samples stay token-free unless the token is
-  the point of the example.
+  the point of the example. **Tightened 2026-12:** `README.md` and `docs/guide/` no longer mention
+  the token or block at all — they live only in `docs/legacy/` (see *User documentation: three
+  tiers* above).
 
 - **`.mod-header` is a virtualised *section* of the reading view, not fixed chrome.** The renderer
   builds it once (`addHeader()` → `sections.unshift(header)`), re-fills it on `showPreview` (inline

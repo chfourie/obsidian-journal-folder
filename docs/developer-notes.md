@@ -12,6 +12,22 @@ npm run test:watch # vitest watch
 
 `CLAUDE.md` documents the architecture in more detail (plugin shell → feature set, settings resolution, the calendar/header components). It's worth a read if you're making non-trivial changes.
 
+To run a local build in a vault, copy `main.js`, `manifest.json`, and `styles.css` into `<vault>/.obsidian/plugins/journal-folder/`.
+
+## Internals docs
+
+- [Settings resolution](settings-resolution.md)
+- [Journal note model](journal-note.md)
+- [Header UI internals](header-ui.md)
+- [Calendar internals](calendar.md)
+- [Sidebar internals](sidebar.md)
+- [Auto-template internals](auto-template.md)
+- [Tasks design](tasks-design.md)
+- [Signifiers & task categories](signifiers.md)
+- [Agent & contributor working notes](agent-notes.md)
+
+User-facing documentation is three tiers — the root `README.md`, [`guide/`](guide/README.md) and [`legacy/`](legacy/README.md); the rules for what goes where are in [agent-notes.md](agent-notes.md#user-documentation-three-tiers).
+
 ## Local testing with an external vault
 
 1. Create a symlink to the project in the vault.

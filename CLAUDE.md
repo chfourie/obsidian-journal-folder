@@ -14,6 +14,10 @@ Quarterly (`YYYY-Q[1-4]`) is an opt-in fifth tier gated by `quartersEnabled`, sl
 yearly and monthly. The vault root is **not** supported as a journal folder (Obsidian
 link-resolution).
 
+User docs are three tiers — `README.md` (simple entry, click-only), `docs/guide/` (feature depth,
+UI labels only), `docs/legacy/` (tokens, code blocks, hand-edited settings; linked only from the
+README's last line). Sort new user docs by the rules in agent-notes before writing them.
+
 Scripts are in `package.json`; tests live in `tests/`, mirroring `src/`. The non-obvious ones —
 `npm run lint` (the community-review ruleset), `npm run deploy`, `npm run release`, and the
 Obsidian CLI used to verify live behaviour — are documented in
